@@ -59,8 +59,8 @@ const PRODUCTS = [
     "price": 45500,
     "currency": "CUP",
     "priceLabel": "por saco",
-    "availability": "unlimited",
-    "stock": null,
+    "availability": "out",
+    "stock": 0,
     "image": "assets/products/reposteria-panaderia/bicarbonato.jpg",
     "description": "Food grade. Origen España."
   },
@@ -95,12 +95,12 @@ const PRODUCTS = [
     "name": "Manteca de cerdo Masoliver",
     "category": "reposteria-panaderia",
     "presentation": "Caja de 13 kg",
-    "price": 45500,
+    "price": 61000,
     "currency": "CUP",
     "priceLabel": "por caja",
-    "availability": "out",
-    "stock": 0,
-    "image": "assets/products/reposteria-panaderia/masoliver.jpg",
+    "availability": "unlimited",
+    "stock": null,
+    "image": "assets/products/reposteria-panaderia/manteca-masoliver.jpg",
     "description": ""
   },
   {
