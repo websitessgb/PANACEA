@@ -228,8 +228,8 @@ const PRODUCTS = [
     "price": 55000,
     "currency": "CUP",
     "priceLabel": "por caja",
-    "availability": "unlimited",
-    "stock": null,
+    "availability": "out",
+    "stock": 0,
     "image": "assets/products/reposteria-panaderia/levadura.jpg",
     "description": "Levadura seca instantánea, presentación Pack 500 gr"
   },
