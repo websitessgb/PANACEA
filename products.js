@@ -33,8 +33,8 @@ const PRODUCTS = [
     "price": 46500,
     "currency": "CUP",
     "priceLabel": "por saco",
-    "availability": "unlimited",
-    "stock": null,
+    "availability": "out",
+    "stock": 0,
     "image": "assets/products/reposteria-panaderia/maicena.jpg",
     "description": "Almidón de maíz modificado."
   },
