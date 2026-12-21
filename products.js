@@ -121,12 +121,12 @@ const PRODUCTS = [
     "name": "Manteca dura de cerdo Costa Brava",
     "category": "reposteria-panaderia",
     "presentation": "Caja de 15 kg",
-    "price": 68000,
+    "price": 65000,
     "currency": "CUP",
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/Costa-Brava.jpg",
+    "image": "assets/products/reposteria-panaderia/manteca-costa-brava.jpg",
     "description": ""
   },
   {
