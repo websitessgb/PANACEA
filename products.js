@@ -82,12 +82,12 @@ const PRODUCTS = [
     "name": "Manteca de cerdo pura fundida Macomsa",
     "category": "reposteria-panaderia",
     "presentation": "Caja de 10 kg",
-    "price": 45500,
+    "price": 43500,
     "currency": "CUP",
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/macomsa.jpg",
+    "image": "assets/products/reposteria-panaderia/manteca-macomsa.jpg",
     "description": ""
   },
   {
