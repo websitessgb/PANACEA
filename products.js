@@ -7,8 +7,8 @@ const PRODUCTS = [
     "price": 3420,
     "currency": "CUP",
     "priceLabel": "por pack",
-    "availability": "unlimited",
-    "stock": null,
+    "availability": "out",
+    "stock": 0,
     "image": "assets/products/otros/Bolsas_nylon.jpg",
     "description": "Material HDPE, material virgen no reciclado."
   },
