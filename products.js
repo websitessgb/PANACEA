@@ -134,12 +134,12 @@ const PRODUCTS = [
     "name": "Margarina de hojaldre",
     "category": "reposteria-panaderia",
     "presentation": "Caja de 10 kg",
-    "price": 32500,
+    "price": 45500,
     "currency": "CUP",
     "priceLabel": "por caja",
-    "availability": "out",
-    "stock": 0,
-    "image": "assets/products/reposteria-panaderia/margarina.jpg",
+    "availability": "unlimited",
+    "stock": null,
+    "image": "assets/products/reposteria-panaderia/margarina-hojaldre.jpg",
     "description": ""
   },
   {
