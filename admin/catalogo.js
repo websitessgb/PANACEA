@@ -35,7 +35,7 @@ $('productsBody').addEventListener('click',e=>{const btn=e.target.closest('[data
 $('productsBody').addEventListener('change',async e=>{
  const select=e.target.closest('[data-select]');if(select){select.checked?selected.add(select.dataset.select):selected.delete(select.dataset.select);renderSummaryOnly();return;}
  const field=e.target.dataset.field;if(field){const row=e.target.closest('tr');updateField(row.dataset.id,field,e.target.value);return;}
- const fileInput=e.target.closest('[data-image]');if(fileInput&&fileInput.files[0]){const id=fileInput.dataset.image,file=fileInput.files[0];if(!/^image\/(jpeg|png|webp)$/.test(file.type)){notify('Formato no permitido. Usa JPG, PNG o WEBP.',true);return;}if(file.size>8*1024*1024){notify('La imagen supera 8 MB. Reduce su tamaño antes de subirla.',true);return;}imageFiles.set(id,file);const p=products.find(x=>x.id===id),ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';p.image=`assets/products/${p.category}/${p.id}.${ext}`;markDirty(id,'image');render();notify(`Imagen preparada para ${p.name}. Recuerda publicar los cambios.`);}
+ const fileInput=e.target.closest('[data-image]');if(fileInput&&fileInput.files[0]){const id=fileInput.dataset.image;let file=fileInput.files[0];if(!/^image\/(jpeg|png|webp)$/.test(file.type)){notify('Formato no permitido. Usa JPG, PNG o WEBP.',true);return;}if(file.size>8*1024*1024){notify('La imagen supera 8 MB. Reduce su tamaño antes de subirla.',true);return;}file=await shrinkImage(file);const p=products.find(x=>x.id===id),ext=imageExtension(file);if(!p)return;imageFiles.set(id,file);p.image=`assets/products/${p.category}/${p.id}.${ext}`;markDirty(id,'image');render();notify(`Imagen preparada para ${p.name}. Recuerda publicar los cambios.`);}
 });
 $('productsBody').addEventListener('input',e=>{const field=e.target.dataset.field;if(field==='price'||field==='stock'){const row=e.target.closest('tr');updateField(row.dataset.id,field,e.target.value);}});
 $('searchProducts').addEventListener('input',render);$('categoryFilter').addEventListener('change',render);$('availabilityFilter').addEventListener('change',render);
@@ -43,10 +43,21 @@ $('selectAll').addEventListener('change',e=>{visibleProducts().forEach(p=>e.targ
 $('clearSelectionBtn').addEventListener('click',()=>{selected.clear();$('selectAll').checked=false;render();});
 $('applyBulkBtn').addEventListener('click',()=>{const amount=Number($('bulkAmount').value);if(!selected.size)return notify('Selecciona primero los productos que deseas modificar.',true);if(!Number.isFinite(amount))return notify('Introduce un valor válido.',true);const op=$('bulkOperation').value;products.forEach(p=>{if(!selected.has(p.id))return;p.price=op==='percent'?Math.max(0,Math.round(p.price*(1+amount/100)*100)/100):Math.max(0,Math.round((p.price+amount)*100)/100);markDirty(p.id,'price');});render();notify(`Se ajustaron los precios de ${selected.size} productos. Revisa los importes antes de publicar.`);});
 function slugify(value){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);}
+// Reduce la foto a 900 px y la guarda en WebP para que la tienda cargue rápido. Si el navegador no puede, sube la original.
+async function shrinkImage(file){
+ try{
+  const bitmap=await createImageBitmap(file),scale=Math.min(1,900/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.82));
+  if(!blob||blob.type!=='image/webp'||blob.size>=file.size)return file;
+  return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webp',{type:'image/webp'});
+ }catch{return file;}
+}
 function imageExtension(file){return file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';}
 $('newAvailability').addEventListener('change',e=>{$('newStockField').hidden=e.target.value!=='limited';});
-$('addProductBtn').addEventListener('click',()=>{
- const name=$('newName').value.trim(),idRaw=$('newId').value.trim(),category=$('newCategory').value,presentation=$('newPresentation').value.trim(),price=Number($('newPrice').value),currency=$('newCurrency').value,priceLabel=$('newPriceLabel').value.trim(),availability=$('newAvailability').value,description=$('newDescription').value.trim(),file=$('newImage').files[0];
+$('addProductBtn').addEventListener('click',async()=>{
+ const name=$('newName').value.trim(),idRaw=$('newId').value.trim(),category=$('newCategory').value,presentation=$('newPresentation').value.trim(),price=Number($('newPrice').value),currency=$('newCurrency').value,priceLabel=$('newPriceLabel').value.trim(),availability=$('newAvailability').value,description=$('newDescription').value.trim();let file=$('newImage').files[0];
  if(!name||!presentation||$('newPrice').value===''||!Number.isFinite(price)||price<0)return notify('Completa el nombre, la presentación y un precio válido (puede ser 0).',true);
  const newStock=Math.floor(Number($('newStock').value));if(availability==='limited'&&!(newStock>0))return notify('Indica la cantidad disponible (1 o más) para existencias limitadas.',true);
  if(!file)return notify('Selecciona una fotografía para el nuevo producto.',true);
@@ -54,6 +65,7 @@ $('addProductBtn').addEventListener('click',()=>{
  if(file.size>8*1024*1024)return notify('La imagen supera 8 MB. Reduce su tamaño antes de añadirla.',true);
  const id=slugify(idRaw||name);if(!id)return notify('No se pudo generar un ID válido. Introduce uno manualmente.',true);
  if(products.some(p=>p.id.toLowerCase()===id.toLowerCase()))return notify(`Ya existe un producto con el ID \"${id}\". Usa otro identificador.`,true);
+ $('addProductBtn').disabled=true;file=await shrinkImage(file);$('addProductBtn').disabled=false;
  const ext=imageExtension(file),imagePath=`assets/products/${category}/${id}.${ext}`;
  products.push({id,name,category,presentation,price,currency,priceLabel:priceLabel||'por unidad',availability,stock:availability==='out'?0:availability==='limited'?newStock:null,image:imagePath,description});
  imageFiles.set(id,file);dirtyFields.add(`${id}:new`);render();

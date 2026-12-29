@@ -9,7 +9,7 @@ const PRODUCTS = [
     "priceLabel": "por pack",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/otros/Bolsas_nylon.jpg",
+    "image": "assets/products/otros/Bolsas_nylon.webp",
     "description": "Material HDPE, material virgen no reciclado."
   },
   {
@@ -22,7 +22,7 @@ const PRODUCTS = [
     "priceLabel": "por saco",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/reposteria-panaderia/nucleo-1.jpg",
+    "image": "assets/products/reposteria-panaderia/nucleo-1.webp",
     "description": ""
   },
   {
@@ -35,7 +35,7 @@ const PRODUCTS = [
     "priceLabel": "por saco",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/maicena.jpg",
+    "image": "assets/products/reposteria-panaderia/maicena.webp",
     "description": "Almidón de maíz modificado."
   },
   {
@@ -48,7 +48,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/polvo-hornear.jpg",
+    "image": "assets/products/reposteria-panaderia/polvo-hornear.webp",
     "description": ""
   },
   {
@@ -61,7 +61,7 @@ const PRODUCTS = [
     "priceLabel": "por saco",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/reposteria-panaderia/bicarbonato.jpg",
+    "image": "assets/products/reposteria-panaderia/bicarbonato.webp",
     "description": "Food grade. Origen España."
   },
   {
@@ -74,7 +74,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/reposteria-panaderia/blanco-negro.jpg",
+    "image": "assets/products/reposteria-panaderia/blanco-negro.webp",
     "description": "Solo disponible cobertura sucedáneo con leche."
   },
   {
@@ -87,7 +87,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/manteca-macomsa.jpg",
+    "image": "assets/products/reposteria-panaderia/manteca-macomsa.webp",
     "description": ""
   },
   {
@@ -100,7 +100,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/manteca-masoliver.jpg",
+    "image": "assets/products/reposteria-panaderia/manteca-masoliver.webp",
     "description": ""
   },
   {
@@ -113,7 +113,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/manteca-multiuso.jpg",
+    "image": "assets/products/reposteria-panaderia/manteca-multiuso.webp",
     "description": ""
   },
   {
@@ -126,7 +126,7 @@ const PRODUCTS = [
     "priceLabel": "por pallet",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/ofertas-pallet/manteca-casaponsa-pallet.jpg",
+    "image": "assets/products/ofertas-pallet/manteca-casaponsa-pallet.webp",
     "description": "Cada caja sale a 50.50 USD."
   },
   {
@@ -139,7 +139,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/manteca-costa-brava.jpg",
+    "image": "assets/products/reposteria-panaderia/manteca-costa-brava.webp",
     "description": ""
   },
   {
@@ -152,7 +152,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/margarina-hojaldre.jpg",
+    "image": "assets/products/reposteria-panaderia/margarina-hojaldre.webp",
     "description": ""
   },
   {
@@ -165,7 +165,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/nata-crem-pat.jpg",
+    "image": "assets/products/reposteria-panaderia/nata-crem-pat.webp",
     "description": "Nata vegetal Crem Pat, presentación 1 L."
   },
   {
@@ -178,7 +178,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/nata-hole.jpg",
+    "image": "assets/products/reposteria-panaderia/nata-hole.webp",
     "description": "Nata vegetal Hole, presentación 1 L."
   },
   {
@@ -191,7 +191,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/nata-hulala.jpg",
+    "image": "assets/products/reposteria-panaderia/nata-hulala.webp",
     "description": "Nata vegetal Hulalá, presentación 1 L."
   },
   {
@@ -204,7 +204,7 @@ const PRODUCTS = [
     "priceLabel": "por cubeta",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/supernortemul.jpg",
+    "image": "assets/products/reposteria-panaderia/supernortemul.webp",
     "description": ""
   },
   {
@@ -217,7 +217,7 @@ const PRODUCTS = [
     "priceLabel": "por cubeta",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/redolmy.jpg",
+    "image": "assets/products/reposteria-panaderia/redolmy.webp",
     "description": ""
   },
   {
@@ -230,7 +230,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/reposteria-panaderia/chocovic.jpg",
+    "image": "assets/products/reposteria-panaderia/chocovic.webp",
     "description": "Cobertura de chocolate en chapillas."
   },
   {
@@ -243,7 +243,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/reposteria-panaderia/levadura.jpg",
+    "image": "assets/products/reposteria-panaderia/levadura.webp",
     "description": "Levadura seca instantánea, presentación Pack 500 gr"
   },
   {
@@ -256,7 +256,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
-    "image": "assets/products/reposteria-panaderia/levadura_apalav.jpg",
+    "image": "assets/products/reposteria-panaderia/levadura_apalav.webp",
     "description": "Levadura seca instantánea, presentación caja 10 kg"
   },
   {
@@ -269,7 +269,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/aseo/desodorantehombremujer.jpg",
+    "image": "assets/products/aseo/desodorantehombremujer.webp",
     "description": "Frascos de 50 ml"
   },
   {
@@ -282,7 +282,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/aseo/limpiacristales.jpg",
+    "image": "assets/products/aseo/limpiacristales.webp",
     "description": "Frascos de 1L"
   },
   {
@@ -295,7 +295,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/aseo/lavavajillas.jpg",
+    "image": "assets/products/aseo/lavavajillas.webp",
     "description": "Frascos de 1L"
   },
   {
@@ -308,7 +308,7 @@ const PRODUCTS = [
     "priceLabel": "por pack",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/aseo/cepillo-dental-exceed.jpg",
+    "image": "assets/products/aseo/cepillo-dental-exceed.webp",
     "description": ""
   },
   {
@@ -321,7 +321,7 @@ const PRODUCTS = [
     "priceLabel": "por pack",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/aseo/cepillo-dental-medio.jpg",
+    "image": "assets/products/aseo/cepillo-dental-medio.webp",
     "description": ""
   },
   {
@@ -334,7 +334,7 @@ const PRODUCTS = [
     "priceLabel": "por pack",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/aseo/pasta-dental-closeup.jpg",
+    "image": "assets/products/aseo/pasta-dental-closeup.webp",
     "description": ""
   },
   {
@@ -347,7 +347,7 @@ const PRODUCTS = [
     "priceLabel": "por pack",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/aseo/pasta-dental-closeup-infantil.jpg",
+    "image": "assets/products/aseo/pasta-dental-closeup-infantil.webp",
     "description": ""
   },
   {
@@ -360,7 +360,7 @@ const PRODUCTS = [
     "priceLabel": "por pack",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/aseo/pasta-dental-colgate.jpg",
+    "image": "assets/products/aseo/pasta-dental-colgate.webp",
     "description": ""
   },
   {
@@ -373,7 +373,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/aseo/servilleta-100hojas.jpg",
+    "image": "assets/products/aseo/servilleta-100hojas.webp",
     "description": ""
   },
   {
@@ -386,7 +386,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/aseo/servilleta-140hojas.jpg",
+    "image": "assets/products/aseo/servilleta-140hojas.webp",
     "description": ""
   },
   {
@@ -399,7 +399,7 @@ const PRODUCTS = [
     "priceLabel": "por pack",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/aseo/toallas-de-microfibra.jpg",
+    "image": "assets/products/aseo/toallas-de-microfibra.webp",
     "description": ""
   },
   {
@@ -412,7 +412,7 @@ const PRODUCTS = [
     "priceLabel": "por unidad",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/ferreteria/aceite-castrol.jpg",
+    "image": "assets/products/ferreteria/aceite-castrol.webp",
     "description": ""
   },
   {
@@ -425,7 +425,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/ferreteria/losa-portofino-polish.jpg",
+    "image": "assets/products/ferreteria/losa-portofino-polish.webp",
     "description": "Medidas 60x120cm"
   },
   {
@@ -438,7 +438,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/ferreteria/losa-vanity-silver.jpg",
+    "image": "assets/products/ferreteria/losa-vanity-silver.webp",
     "description": "Medidas 60x120cm"
   },
   {
@@ -451,7 +451,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/ferreteria/losa-acron-grey.jpg",
+    "image": "assets/products/ferreteria/losa-acron-grey.webp",
     "description": "Medidas 60x120cm"
   },
   {
@@ -464,7 +464,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/ferreteria/losa-mainstream-sand-polish.jpg",
+    "image": "assets/products/ferreteria/losa-mainstream-sand-polish.webp",
     "description": "Medidas 60x120cm"
   },
   {
@@ -477,7 +477,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/ferreteria/losa-denali-ash-polished.jpg",
+    "image": "assets/products/ferreteria/losa-denali-ash-polished.webp",
     "description": "Medidas 60x60cm"
   },
   {
@@ -490,7 +490,7 @@ const PRODUCTS = [
     "priceLabel": "por caja",
     "availability": "out",
     "stock": 0,
-    "image": "assets/products/ferreteria/losa-meek-pearl-pulida.jpg",
+    "image": "assets/products/ferreteria/losa-meek-pearl-pulida.webp",
     "description": "Medidas 60x60cm"
   }
 ];
