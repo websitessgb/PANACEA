@@ -108,13 +108,26 @@ const PRODUCTS = [
     "name": "Manteca de cerdo Multiuso Casaponsa",
     "category": "reposteria-panaderia",
     "presentation": "Caja de 12 kg",
-    "price": 50.5,
-    "currency": "USD",
+    "price": 52000,
+    "currency": "CUP",
     "priceLabel": "por caja",
     "availability": "unlimited",
     "stock": null,
     "image": "assets/products/reposteria-panaderia/manteca-multiuso.jpg",
-    "description": "Oferta por pallet de 81 cajas."
+    "description": ""
+  },
+  {
+    "id": "manteca-casaponsa-pallet",
+    "name": "Manteca de cerdo Casaponsa · Pallet",
+    "category": "ofertas-pallet",
+    "presentation": "Pallet de 81 cajas de 12 kg",
+    "price": 4090.5,
+    "currency": "USD",
+    "priceLabel": "por pallet",
+    "availability": "unlimited",
+    "stock": null,
+    "image": "assets/products/ofertas-pallet/manteca-casaponsa-pallet.jpg",
+    "description": "Cada caja sale a 50.50 USD."
   },
   {
     "id": "manteca-costa-brava",

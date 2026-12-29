@@ -10,7 +10,7 @@ let dirtyFields = new Set();
 let deletedImagePaths = new Set();
 
 const moneyFmt = n => new Intl.NumberFormat('es-CU',{maximumFractionDigits:2}).format(Number(n)||0);
-const categoryName = c => ({'reposteria-panaderia':'Repostería y Panadería',aseo:'Aseo y Limpieza',ferreteria:'Ferretería',otros:'Otros'}[c]||c);
+const categoryName = c => ({'reposteria-panaderia':'Repostería y Panadería',aseo:'Aseo y Limpieza',ferreteria:'Ferretería','ofertas-pallet':'Ofertas por pallet',otros:'Otros'}[c]||c);
 const escapeHtml = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const markDirty = (id,field) => dirtyFields.add(`${id}:${field}`);
 function notify(message,error=false){const box=$('messageBox');box.textContent=message;box.hidden=false;box.classList.toggle('error',error);box.scrollIntoView({behavior:'smooth',block:'nearest'});}

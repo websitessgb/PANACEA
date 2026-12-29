@@ -19,16 +19,68 @@ function availabilityLabel(p){
   return ['Disponible',''];
 }
 
+const isOffer = p => p.category === 'ofertas-pallet';
+
+// Disponibles primero y agotados al final, sin cambiar el orden dentro de cada grupo
+const sortByAvailability = list => list.sort((a,b) => Number(isAvailable(b)) - Number(isAvailable(a)));
+
 function filteredProducts(){
-  return PRODUCTS.filter(p => {
+  return sortByAvailability(PRODUCTS.filter(p => {
+    // Las ofertas por pallet tienen su sección; en el catálogo salen solo al buscar
+    if(isOffer(p) && !searchTerm) return false;
     const catOk = activeCategory === 'all' || p.category === activeCategory;
     const avOk = activeAvailability === 'all' || (activeAvailability === 'out' ? !isAvailable(p) : isAvailable(p));
     const q = searchTerm.toLowerCase();
     const text = `${p.name} ${p.presentation} ${p.description}`.toLowerCase();
     return catOk && avOk && (!q || text.includes(q));
-  })
-  // Disponibles primero y agotados al final, sin cambiar el orden dentro de cada grupo
-  .sort((a,b) => Number(isAvailable(b)) - Number(isAvailable(a)));
+  }));
+}
+
+function productCard(p){
+  const [label, cls] = availabilityLabel(p);
+  const disabled = isAvailable(p) ? '' : 'disabled';
+  const low = isAvailable(p) && hasStockLimit(p) && p.stock <= 3 ? ' · últimas unidades' : '';
+
+  return `<article class="product-card">
+    <div class="product-image">
+      <img src="${p.image}" alt="${p.name}" loading="lazy">
+      <span class="badge ${cls}">${label}${low}</span>
+    </div>
+
+    <div class="product-body">
+      <h3>${p.name}</h3>
+      <p class="presentation">${p.presentation}</p>
+      <p class="description">${p.description}</p>
+
+      <div class="price">
+        ${money(p.price,p.currency)}
+        <small>${p.priceLabel || 'por presentación'}</small>
+      </div>
+
+      <div class="product-actions">
+        <button class="add-btn" data-add="${p.id}" ${disabled}>
+          ${isAvailable(p) ? '🛒 Agregar al carrito' : 'Agotado'}
+        </button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function bindAddButtons(grid){
+  grid.querySelectorAll('[data-add]').forEach(btn =>
+    btn.addEventListener('click', () => addToCart(btn.dataset.add, 1))
+  );
+}
+
+// Sección propia: aparece solo si hay alguna oferta por pallet
+function renderOffers(){
+  const list = sortByAvailability(PRODUCTS.filter(isOffer));
+  const grid = document.getElementById('offersGrid');
+
+  grid.innerHTML = list.map(productCard).join('');
+  document.getElementById('ofertas').hidden = !list.length;
+  document.getElementById('offersLink').hidden = !list.length;
+  bindAddButtons(grid);
 }
 
 function renderProducts(){
@@ -36,41 +88,11 @@ function renderProducts(){
   const empty = document.getElementById('emptyState');
   const list = filteredProducts();
 
-  grid.innerHTML = list.map(p => {
-    const [label, cls] = availabilityLabel(p);
-    const disabled = isAvailable(p) ? '' : 'disabled';
-    const low = isAvailable(p) && hasStockLimit(p) && p.stock <= 3 ? ' · últimas unidades' : '';
-
-    return `<article class="product-card">
-      <div class="product-image">
-        <img src="${p.image}" alt="${p.name}" loading="lazy">
-        <span class="badge ${cls}">${label}${low}</span>
-      </div>
-
-      <div class="product-body">
-        <h3>${p.name}</h3>
-        <p class="presentation">${p.presentation}</p>
-        <p class="description">${p.description}</p>
-
-        <div class="price">
-          ${money(p.price,p.currency)}
-          <small>${p.priceLabel || 'por presentación'}</small>
-        </div>
-
-        <div class="product-actions">
-          <button class="add-btn" data-add="${p.id}" ${disabled}>
-            ${isAvailable(p) ? '🛒 Agregar al carrito' : 'Agotado'}
-          </button>
-        </div>
-      </div>
-    </article>`;
-  }).join('');
+  grid.innerHTML = list.map(productCard).join('');
 
   empty.hidden = list.length !== 0;
 
-  grid.querySelectorAll('[data-add]').forEach(btn =>
-    btn.addEventListener('click', () => addToCart(btn.dataset.add, 1))
-  );
+  bindAddButtons(grid);
 }
 
 function addToCart(id, qty){
@@ -497,6 +519,7 @@ ${totals}
    MOSTRAR PRODUCTOS Y RESTAURAR CARRITO AL CARGAR LA PÁGINA
    ========================================== */
 
+renderOffers();
 renderProducts();
 syncCart();
 renderCart();

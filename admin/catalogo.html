@@ -37,7 +37,7 @@
     <div class="cm-add-grid">
       <label>Nombre del producto<input id="newName" type="text" maxlength="100" placeholder="Ej. Levadura seca"></label>
       <label>Identificador (ID)<input id="newId" type="text" maxlength="60" placeholder="Se genera automáticamente si lo dejas vacío"></label>
-      <label>Categoría<select id="newCategory"><option value="reposteria-panaderia">Repostería y Panadería</option><option value="aseo">Aseo y Limpieza</option><option value="ferreteria">Ferretería</option><option value="otros">Otros</option></select></label>
+      <label>Categoría<select id="newCategory"><option value="reposteria-panaderia">Repostería y Panadería</option><option value="aseo">Aseo y Limpieza</option><option value="ferreteria">Ferretería</option><option value="ofertas-pallet">Ofertas por pallet</option><option value="otros">Otros</option></select></label>
       <label>Presentación<input id="newPresentation" type="text" maxlength="120" placeholder="Ej. Caja de 10 kg"></label>
       <label>Precio<input id="newPrice" type="number" min="0" step="any" placeholder="0"></label>
       <label>Moneda<select id="newCurrency"><option value="CUP">CUP</option><option value="USD">USD</option></select></label>
@@ -52,7 +52,7 @@
 
   <section class="cm-tools">
     <div class="cm-search"><span>⌕</span><input id="searchProducts" type="search" placeholder="Buscar por nombre o ID..."></div>
-    <select id="categoryFilter" aria-label="Filtrar categoría"><option value="">Todas las categorías</option><option value="reposteria-panaderia">Repostería y Panadería</option><option value="aseo">Aseo y Limpieza</option><option value="ferreteria">Ferretería</option><option value="otros">Otros</option></select>
+    <select id="categoryFilter" aria-label="Filtrar categoría"><option value="">Todas las categorías</option><option value="reposteria-panaderia">Repostería y Panadería</option><option value="aseo">Aseo y Limpieza</option><option value="ferreteria">Ferretería</option><option value="ofertas-pallet">Ofertas por pallet</option><option value="otros">Otros</option></select>
     <select id="availabilityFilter" aria-label="Filtrar disponibilidad"><option value="">Cualquier disponibilidad</option><option value="unlimited">Disponible</option><option value="limited">Existencias limitadas</option><option value="out">Agotado</option></select>
     <button class="cm-btn cm-btn-light" id="exportCsvBtn">↓ Exportar Excel/CSV</button>
     <label class="cm-btn cm-btn-light cm-file-btn">↑ Importar CSV<input id="importCsvInput" type="file" accept=".csv,text/csv"></label>
