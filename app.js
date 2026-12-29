@@ -23,7 +23,9 @@ function filteredProducts(){
     const q = searchTerm.toLowerCase();
     const text = `${p.name} ${p.presentation} ${p.description}`.toLowerCase();
     return catOk && avOk && (!q || text.includes(q));
-  });
+  })
+  // Disponibles primero y agotados al final, sin cambiar el orden dentro de cada grupo
+  .sort((a,b) => Number(isAvailable(b)) - Number(isAvailable(a)));
 }
 
 function renderProducts(){
