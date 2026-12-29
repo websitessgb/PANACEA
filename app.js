@@ -468,7 +468,8 @@ ${totals}
   });
 
 /* ==========================================
-   RESTAURAR CARRITO AL CARGAR LA PÁGINA
+   MOSTRAR PRODUCTOS Y RESTAURAR CARRITO AL CARGAR LA PÁGINA
    ========================================== */
 
+renderProducts();
 renderCart();
