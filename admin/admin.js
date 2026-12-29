@@ -2,6 +2,7 @@ const ADMIN_STORAGE_KEY='panacea-admin-orders';
 const BACKUP_META_KEY='panacea-admin-backup-meta';
 const BACKUP_SNAPSHOT_KEY='panacea-admin-backup-snapshot';
 const WAITING_STORAGE_KEY='panacea-admin-waiting-customers';
+const ORDER_SEQ_KEY='panacea-admin-order-seq';
 
 let orders=loadOrders(),
     waitingCustomers=loadWaitingCustomers(),
@@ -182,6 +183,7 @@ function saveWaitingCustomers(){
     JSON.stringify(waitingCustomers)
   );
   updateWaitingUI();
+  updateBackupUI();
 }
 
 function waitingId(){
@@ -226,6 +228,8 @@ function addWaitingCustomer(data){
     showToast('Completa cliente, teléfono y producto.');
     return false;
   }
+
+  syncFromStorage();
 
   const keyCustomer=normalizeWaitingText(customer);
   const keyPhone=String(phone).replace(/\D/g,'');
@@ -375,6 +379,7 @@ function updateWaitingUI(){
 }
 
 function contactWaitingCustomer(id){
+  syncFromStorage();
   const item=waitingCustomers.find(x=>x.id===id);
   if(!item)return;
   const phone=normalizeCubanPhone(item.phone);
@@ -389,6 +394,7 @@ function contactWaitingCustomer(id){
 }
 
 function cycleWaitingStatus(id){
+  syncFromStorage();
   const item=waitingCustomers.find(x=>x.id===id);
   if(!item)return;
   const sequence=['waiting','available','contacted','completed'];
@@ -400,9 +406,11 @@ function cycleWaitingStatus(id){
 }
 
 function deleteWaitingCustomer(id){
+  syncFromStorage();
   const item=waitingCustomers.find(x=>x.id===id);
   if(!item)return;
   if(!confirm(`¿Eliminar la solicitud de ${item.customer} para ${item.product}?`))return;
+  syncFromStorage();
   waitingCustomers=waitingCustomers.filter(x=>x.id!==id);
   saveWaitingCustomers();
   showToast('Solicitud eliminada.');
@@ -453,6 +461,17 @@ function saveOrders(){
   localStorage.setItem(ADMIN_STORAGE_KEY,JSON.stringify(orders));
   localStorage.setItem(BACKUP_SNAPSHOT_KEY,JSON.stringify({updatedAt:new Date().toISOString(),orders,waitingCustomers}));
   updateBackupUI();
+}
+
+
+/*
+  Otra pestaña del panel puede haber guardado cambios.
+  Antes de modificar nada se lee lo último guardado
+  para no pisar esos pedidos.
+*/
+function syncFromStorage(){
+  orders=loadOrders();
+  waitingCustomers=loadWaitingCustomers();
 }
 
 
@@ -1877,7 +1896,7 @@ function addFlexibleProductField(name='',quantity='1',presentation='unidad'){
  row.innerHTML=`<label>Producto<input class="flex-entry-name" type="text" placeholder="Nombre del producto" required></label><label>Cantidad<input class="flex-entry-quantity" type="number" min="1" step="1" value="1" required></label><label>Presentación<input class="flex-entry-presentation" type="text" value="unidad" placeholder="unidad, caja, saco..."></label><label>Precio CUP<input class="flex-entry-price-cup" type="number" min="0" step="any" placeholder="0" required></label><label>Precio USD (calculado)<input class="flex-entry-price-usd" type="number" readonly tabindex="-1" placeholder="—"></label><button type="button" class="flex-entry-remove" aria-label="Eliminar producto" title="Eliminar producto">×</button>`;
  row.querySelector('.flex-entry-name').value=name;row.querySelector('.flex-entry-quantity').value=quantity;row.querySelector('.flex-entry-presentation').value=presentation;
  row.querySelector('.flex-entry-price-cup').addEventListener('input',()=>updateFlexibleUsd(row));
- row.querySelector('.flex-entry-remove').addEventListener('click',()=>{if(flexibleProductFields.children.length===1){showToast('El pedido debe tener al menos un producto.');return;}row.remove();});
+ row.querySelector('.flex-entry-remove').addEventListener('click',()=>{if(flexibleProductFields.children.length===1){showToast('El pedido debe tener al menos un producto.');return;}row.remove();resetFlexiblePreview();});
  flexibleProductFields.appendChild(row);updateFlexibleUsd(row);
 }
 function buildFlexibleOrderFromForm(){
@@ -1897,7 +1916,7 @@ function buildFlexibleOrderFromForm(){
 function openFlexibleImport(){flexibleCustomerInput.value='';flexiblePhoneInput.value='';flexibleNotesInput.value='';flexibleToqueInput.value='';flexibleFactorInput.value='0';flexibleProductFields.innerHTML='';addFlexibleProductField();flexiblePreview.hidden=true;flexibleError.hidden=true;saveFlexibleBtn.hidden=true;previewFlexibleBtn.hidden=false;pendingFlexibleOrder=null;flexibleDialog.showModal();setTimeout(()=>flexibleCustomerInput.focus(),100);}
 function closeFlexibleImport(){if(flexibleDialog.open)flexibleDialog.close();}
 function previewFlexibleImport(){flexibleError.hidden=true;try{pendingFlexibleOrder=buildFlexibleOrderFromForm();renderFlexiblePreview();flexiblePreview.hidden=false;saveFlexibleBtn.hidden=false;previewFlexibleBtn.hidden=true;const b=document.getElementById('addWaitingFromFlexibleBtn');if(b)b.onclick=()=>addWaitingFromPendingOrder(pendingFlexibleOrder);}catch(e){pendingFlexibleOrder=null;flexiblePreview.hidden=true;saveFlexibleBtn.hidden=true;previewFlexibleBtn.hidden=false;flexibleError.textContent=e.message;flexibleError.hidden=false;}}
-function createFlexibleOrder(){if(!pendingFlexibleOrder)return;const d=orders.find(o=>o.rawMessage===pendingFlexibleOrder.rawMessage);if(d){flexibleError.textContent=`Este pedido ya fue importado como ${d.orderNumber}.`;flexibleError.hidden=false;return;}orders.unshift(pendingFlexibleOrder);saveOrders();closeFlexibleImport();renderAll();showToast(`Pedido ${pendingFlexibleOrder.orderNumber} creado correctamente.`);pendingFlexibleOrder=null;}
+function createFlexibleOrder(){if(!pendingFlexibleOrder)return;syncFromStorage();const d=orders.find(o=>o.rawMessage===pendingFlexibleOrder.rawMessage);if(d){flexibleError.textContent=`Este pedido ya fue importado como ${d.orderNumber}.`;flexibleError.hidden=false;return;}pendingFlexibleOrder.orderNumber=nextOrderNumber(new Date(pendingFlexibleOrder.createdAt));rememberOrderNumber(pendingFlexibleOrder.orderNumber);orders.unshift(pendingFlexibleOrder);saveOrders();closeFlexibleImport();renderAll();showToast(`Pedido ${pendingFlexibleOrder.orderNumber} creado correctamente.`);pendingFlexibleOrder=null;}
 
 function openImport(){
 
@@ -1979,11 +1998,16 @@ function getProductsSection(t){
 }
 
 
+/* Líneas de productos que no se pudieron leer en la última importación. */
+let unreadProductLines=[];
+
 function parseProducts(t){
 
   const s=getProductsSection(t);
 
   if(!s)return[];
+
+  unreadProductLines=[];
 
 
   return s.split('\n')
@@ -2006,7 +2030,10 @@ function parseProducts(t){
         /^(.+?)\s+—\s+(\d+)\s+(.+?)\s+×\s+([\d.,]+)\s+(CUP|USD)\s+=\s+([\d.,]+)\s+(CUP|USD)\s*$/i
       );
 
-      if(!m)return null;
+      if(!m){
+        unreadProductLines.push(c);
+        return null;
+      }
 
       return{
         name:m[1].trim(),
@@ -2056,13 +2083,38 @@ function parseTotals(t){
 }
 
 
+function loadOrderSeq(){
+  try{
+    return JSON.parse(localStorage.getItem(ORDER_SEQ_KEY)||'{}')||{};
+  }catch(e){
+    return{};
+  }
+}
+
+
+/* Recuerda el número más alto usado cada semana para no repetirlo. */
+function rememberOrderNumber(orderNumber){
+
+  const m=String(orderNumber||'').match(/^(.*-)(\d+)$/);
+
+  if(!m)return;
+
+  const seq=loadOrderSeq();
+
+  seq[m[1]]=Math.max(Number(seq[m[1]])||0,Number(m[2]));
+
+  localStorage.setItem(ORDER_SEQ_KEY,JSON.stringify(seq));
+}
+
+
 function nextOrderNumber(d=new Date()){
 
   const prefix=
     `PAN-${getISOYear(d)}-S${String(getISOWeek(d)).padStart(2,'0')}-`;
 
 
-  let n=0;
+  /* También cuentan los números de pedidos ya eliminados. */
+  let n=Number(loadOrderSeq()[prefix])||0;
 
 
   orders
@@ -2261,6 +2313,12 @@ function previewImport(){
         pendingParsedOrder.totals
       );
 
+    const warning=document.getElementById('previewWarning');
+    warning.hidden=!unreadProductLines.length;
+    warning.textContent=unreadProductLines.length
+      ?`⚠️ No pude leer ${unreadProductLines.length===1?'esta línea':'estas líneas'}: ${unreadProductLines.map(x=>`«${x}»`).join(', ')}. Corrígela en el mensaje o añade el producto después con «Editar pedido».`
+      :'';
+
     const waitingPreviewBtn=document.getElementById('addWaitingFromImportBtn');
     if(waitingPreviewBtn)waitingPreviewBtn.onclick=()=>addWaitingFromPendingOrder(pendingParsedOrder);
 
@@ -2288,6 +2346,8 @@ function createOrder(){
     );
 
 
+  syncFromStorage();
+
   const d=orders.find(
     o=>o.rawMessage===
       pendingParsedOrder.rawMessage
@@ -2299,6 +2359,9 @@ function createOrder(){
       `Este pedido ya fue importado como ${d.orderNumber}.`
     );
 
+
+  pendingParsedOrder.orderNumber=nextOrderNumber(new Date(pendingParsedOrder.createdAt));
+  rememberOrderNumber(pendingParsedOrder.orderNumber);
 
   orders.unshift(
     pendingParsedOrder
@@ -2551,6 +2614,11 @@ function renderAll(){
 
 function recalculateOrderTotals(order){
 
+  /* Los pedidos flexibles guardan también su equivalente en USD. */
+  const rate=
+    (Number(order.exchangeRate)||0)+
+    (Number(order.exchangeFactor)||0);
+
   const totals={
     CUP:0,
     USD:0
@@ -2589,6 +2657,12 @@ function recalculateOrderTotals(order){
     totals[
       product.currency
     ]+=product.total;
+
+    if(order.source==='flexible'&&rate>0&&product.currency==='CUP'){
+      product.unitPriceUSD=Number((product.unitPrice/rate).toFixed(2));
+      product.totalUSD=product.unitPriceUSD*product.quantity;
+      totals.USD+=product.totalUSD;
+    }
 
   });
 
@@ -2630,7 +2704,8 @@ function openOrderEditor(orderNumber){
   if(!order)return;
 
 
-  const originalOrder=
+  /* Se edita una copia: el pedido solo cambia al pulsar Guardar. */
+  const draft=
     JSON.parse(
       JSON.stringify(order)
     );
@@ -2638,9 +2713,7 @@ function openOrderEditor(orderNumber){
 
   function renderEditor(){
 
-    const editableOrder=orders.find(
-      o=>o.orderNumber===orderNumber
-    );
+    const editableOrder=draft;
 
 
     if(!editableOrder)return;
@@ -2956,9 +3029,7 @@ function openOrderEditor(orderNumber){
 
   function updateTotalPreview(){
 
-    const editableOrder=orders.find(
-      o=>o.orderNumber===orderNumber
-    );
+    const editableOrder=draft;
 
 
     if(!editableOrder)return;
@@ -2999,9 +3070,7 @@ function openOrderEditor(orderNumber){
       'input',
       ()=>{
 
-        const editableOrder=orders.find(
-          o=>o.orderNumber===orderNumber
-        );
+        const editableOrder=draft;
 
 
         if(editableOrder){
@@ -3025,9 +3094,7 @@ function openOrderEditor(orderNumber){
       'input',
       ()=>{
 
-        const editableOrder=orders.find(
-          o=>o.orderNumber===orderNumber
-        );
+        const editableOrder=draft;
 
 
         if(editableOrder){
@@ -3058,9 +3125,7 @@ function openOrderEditor(orderNumber){
               );
 
 
-            const editableOrder=orders.find(
-              o=>o.orderNumber===orderNumber
-            );
+            const editableOrder=draft;
 
 
             if(
@@ -3096,9 +3161,7 @@ function openOrderEditor(orderNumber){
               );
 
 
-            const editableOrder=orders.find(
-              o=>o.orderNumber===orderNumber
-            );
+            const editableOrder=draft;
 
 
             if(
@@ -3134,9 +3197,7 @@ function openOrderEditor(orderNumber){
               );
 
 
-            const editableOrder=orders.find(
-              o=>o.orderNumber===orderNumber
-            );
+            const editableOrder=draft;
 
 
             if(
@@ -3179,9 +3240,7 @@ function openOrderEditor(orderNumber){
               );
 
 
-            const editableOrder=orders.find(
-              o=>o.orderNumber===orderNumber
-            );
+            const editableOrder=draft;
 
 
             if(
@@ -3224,9 +3283,7 @@ function openOrderEditor(orderNumber){
               );
 
 
-            const editableOrder=orders.find(
-              o=>o.orderNumber===orderNumber
-            );
+            const editableOrder=draft;
 
 
             if(
@@ -3266,9 +3323,7 @@ function openOrderEditor(orderNumber){
               );
 
 
-            const editableOrder=orders.find(
-              o=>o.orderNumber===orderNumber
-            );
+            const editableOrder=draft;
 
 
             if(
@@ -3300,9 +3355,7 @@ function openOrderEditor(orderNumber){
         'click',
         ()=>{
 
-          const editableOrder=orders.find(
-            o=>o.orderNumber===orderNumber
-          );
+          const editableOrder=draft;
 
 
           if(!editableOrder)return;
@@ -3323,7 +3376,7 @@ function openOrderEditor(orderNumber){
       .querySelectorAll('[data-add-waiting-product]')
       .forEach(button=>{
         button.addEventListener('click',()=>{
-          const editableOrder=orders.find(o=>o.orderNumber===orderNumber);
+          const editableOrder=draft;
           if(!editableOrder)return;
           addWaitingFromOrder(editableOrder,Number(button.dataset.addWaitingProduct));
         });
@@ -3338,9 +3391,7 @@ function openOrderEditor(orderNumber){
         'click',
         ()=>{
 
-          const editableOrder=orders.find(
-            o=>o.orderNumber===orderNumber
-          );
+          const editableOrder=draft;
 
 
           if(!editableOrder)return;
@@ -3405,8 +3456,26 @@ function openOrderEditor(orderNumber){
           );
 
 
-          editableOrder.updatedAt=
-            new Date().toISOString();
+          syncFromStorage();
+
+          const current=orders.find(
+            o=>o.orderNumber===orderNumber
+          );
+
+          if(!current||current.status==='cancelled'){
+            showToast(
+              'Este pedido se eliminó o canceló en otra pestaña.'
+            );
+            return;
+          }
+
+          Object.assign(current,{
+            customer:draft.customer,
+            phone:draft.phone,
+            products:draft.products,
+            totals:draft.totals,
+            updatedAt:new Date().toISOString()
+          });
 
 
           saveOrders();
@@ -3434,21 +3503,6 @@ function openOrderEditor(orderNumber){
         'click',
         ()=>{
 
-          const index=orders.findIndex(
-            o=>o.orderNumber===orderNumber
-          );
-
-
-          if(index!==-1){
-
-            orders[index]=
-              JSON.parse(
-                JSON.stringify(
-                  originalOrder
-                )
-              );
-
-          }
 
 
           openOrder(
@@ -3467,21 +3521,6 @@ function openOrderEditor(orderNumber){
         'click',
         ()=>{
 
-          const index=orders.findIndex(
-            o=>o.orderNumber===orderNumber
-          );
-
-
-          if(index!==-1){
-
-            orders[index]=
-              JSON.parse(
-                JSON.stringify(
-                  originalOrder
-                )
-              );
-
-          }
 
 
           orderDialog.close();
@@ -3606,31 +3645,28 @@ function openOrder(orderNumber){
   `:'';
 
 
-  const cancellationButton=
-    o.status==='cancelled'
+  const cancellationButton=`
 
-      ?`
+    ${o.cancellation?`
+      <button
+        type="button"
+        data-send-cancellation="${o.orderNumber}"
+      >
+        👤 Enviar cancelación al cliente
+      </button>
+    `:''}
 
-        <button
-          type="button"
-          data-send-cancellation="${o.orderNumber}"
-        >
-          👤 Enviar cancelación al cliente
-        </button>
+    ${o.status!=='cancelled'?`
+      <button
+        type="button"
+        class="danger"
+        data-cancel-order="${o.orderNumber}"
+      >
+        ❌ Cancelar pedido
+      </button>
+    `:''}
 
-      `
-
-      :`
-
-        <button
-          type="button"
-          class="danger"
-          data-cancel-order="${o.orderNumber}"
-        >
-          ❌ Cancelar pedido
-        </button>
-
-      `;
+  `;
 
 
   orderDetail.innerHTML=`
@@ -4079,7 +4115,18 @@ function changeStatus(orderNumber){
     '[data-save-status]'
   ).onclick=()=>{
 
-    order.status=select.value;
+    syncFromStorage();
+
+    const current=orders.find(
+      o=>o.orderNumber===orderNumber
+    );
+
+    if(!current||current.status==='cancelled')
+      return showToast(
+        'Este pedido se eliminó o canceló en otra pestaña.'
+      );
+
+    order.status=current.status=select.value;
 
     saveOrders();
 
@@ -4454,12 +4501,17 @@ function cancelOrder(orderNumber){
 
 function saveCancellation(orderNumber){
 
+  syncFromStorage();
+
   const order=orders.find(
     o=>o.orderNumber===orderNumber
   );
 
 
-  if(!order)return;
+  if(!order||order.status==='cancelled')
+    return showToast(
+      'Este pedido se eliminó o canceló en otra pestaña.'
+    );
 
 
   const box=document.querySelector(
@@ -4470,7 +4522,7 @@ function saveCancellation(orderNumber){
   if(!box)return;
 
 
-  const type=
+  let type=
     box.querySelector(
       '[name="cancelType"]:checked'
     )?.value;
@@ -4489,6 +4541,7 @@ function saveCancellation(orderNumber){
 
 
   let cancelledProducts=[];
+  const cancelledQty={};
 
 
   /* CANCELACIÓN TOTAL */
@@ -4533,7 +4586,7 @@ function saveCancellation(orderNumber){
 
       const qty=Math.min(
         Math.max(
-          Number(input.value)||0,
+          Math.floor(Number(input.value))||0,
           0
         ),
         max
@@ -4541,6 +4594,9 @@ function saveCancellation(orderNumber){
 
 
       if(qty>0){
+
+        cancelledQty[index]=qty;
+
 
         cancelledProducts.push({
           name:product.name,
@@ -4562,8 +4618,40 @@ function saveCancellation(orderNumber){
 
   /* GUARDAR */
 
-  order.status='cancelled';
+  /*
+    En una cancelación parcial el pedido sigue activo
+    con las cantidades que quedan.
+  */
 
+  if(type==='partial'){
+
+    const remaining=(order.products||[])
+      .map((p,index)=>({
+        ...p,
+        quantity:
+          Number(p.quantity)-
+          (cancelledQty[index]||0)
+      }))
+      .filter(p=>p.quantity>0);
+
+    if(remaining.length){
+      order.products=remaining;
+      recalculateOrderTotals(order);
+    }else{
+      type='total';
+    }
+  }
+
+  if(type==='total')
+    order.status='cancelled';
+
+  if(order.cancellation)
+    order.previousCancellations=[
+      ...(order.previousCancellations||[]),
+      order.cancellation
+    ];
+
+  order.updatedAt=new Date().toISOString();
 
   order.cancellation={
 
@@ -4596,7 +4684,9 @@ function saveCancellation(orderNumber){
 
 
   showToast(
-    `Pedido ${order.orderNumber} cancelado correctamente.`
+    type==='partial'
+      ?`Cancelación parcial guardada. El pedido ${order.orderNumber} sigue activo.`
+      :`Pedido ${order.orderNumber} cancelado correctamente.`
   );
 }
 
@@ -4622,6 +4712,9 @@ function deleteOrder(orderNumber){
   )
     return;
 
+
+  syncFromStorage();
+  rememberOrderNumber(orderNumber);
 
   orders=orders.filter(
     x=>x.orderNumber!==orderNumber
@@ -4744,7 +4837,7 @@ function buildCancellationMessage(o){
     );
 
 
-  return`Estimado cliente su preorden *${o.orderNumber}* ha sido cancelada:
+  return`Estimado cliente su preorden *${o.orderNumber}* ${c.type==='partial'?'ha sido cancelada parcialmente':'ha sido cancelada'}:
 
 👤 *Nombre:* ${o.customer}
 
@@ -4770,10 +4863,8 @@ function normalizeCubanPhone(phone){
     v=v.slice(2);
 
 
-  if(v.startsWith('53'))
-    return v;
-
-
+  /* Los móviles cubanos tienen 8 cifras y muchos empiezan por 53:
+     sin prefijo del país hay que añadirlo siempre. */
   return v.length===8
     ?`53${v}`
     :v;
@@ -4796,7 +4887,7 @@ function sendToBiller(orderNumber,billerNumber){
   if(!o)return;
 
 
-  const phone=BILLER_PHONES[Number(billerNumber)];
+  const phone=normalizeCubanPhone(BILLER_PHONES[Number(billerNumber)]);
 
 
   if(!phone)
@@ -4858,6 +4949,8 @@ function sendToClient(orderNumber){
 ========================================== */
 
 function sendCancellationToClient(orderNumber){
+
+  syncFromStorage();
 
   const o=orders.find(
     x=>x.orderNumber===orderNumber
@@ -5001,10 +5094,24 @@ async function copyOrder(orderNumber){
 
 /* RESPALDOS */
 function loadBackupMeta(){try{return JSON.parse(localStorage.getItem(BACKUP_META_KEY)||'{}')}catch(e){return{}}}
-function updateBackupUI(){const m=loadBackupMeta(),l=document.getElementById('lastBackupDate'),c=document.getElementById('ordersSinceBackup'),s=document.getElementById('backupStatus');if(!l)return;const n=Math.max(0,orders.length-(m.lastBackupOrderCount||0));l.textContent=m.lastBackupDate?formatDate(m.lastBackupDate):'Nunca';c.textContent=n;s.textContent=!m.lastBackupDate?'Aún no has creado una copia externa':n?'Tienes cambios sin respaldar':'Todos los cambios están respaldados'}
+/* Huella corta de un pedido o solicitud, para saber si cambió desde el respaldo. */
+function backupFingerprint(x){const t=JSON.stringify(x);let h=5381;for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return h.toString(36)}
+function backupFingerprints(){const m={};orders.forEach(o=>{m['p:'+o.orderNumber]=backupFingerprint(o)});waitingCustomers.forEach(w=>{m['e:'+w.id]=backupFingerprint(w)});return m}
+function updateBackupUI(){
+  const m=loadBackupMeta(),l=document.getElementById('lastBackupDate'),c=document.getElementById('ordersSinceBackup'),s=document.getElementById('backupStatus');
+  if(!l)return;
+  const n=getOrdersSinceBackup();
+  l.textContent=m.lastBackupDate?formatDate(m.lastBackupDate):'Nunca';
+  c.textContent=n;
+  s.textContent=!m.lastBackupDate
+    ?'Aún no has creado una copia externa'
+    :n?'Tienes cambios sin respaldar'
+    :m.fingerprints?'Todos los cambios están respaldados'
+    :'Crea un respaldo nuevo para comprobar tus cambios';
+}
 function downloadBlob(b,n){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}`}
-function exportOrdersJSON(){const d=new Date().toISOString();downloadBlob(new Blob([JSON.stringify({app:'PANACEA',type:'orders-backup',version:2,exportedAt:d,totalOrders:orders.length,totalWaitingCustomers:waitingCustomers.length,orders,waitingCustomers},null,2)],{type:'application/json'}),`panacea_respaldo_${stamp()}.json`);localStorage.setItem(BACKUP_META_KEY,JSON.stringify({lastBackupDate:d,lastBackupOrderCount:orders.length}));updateBackupUI();showToast(`✅ Respaldo creado correctamente. ${orders.length} pedidos y ${waitingCustomers.length} solicitudes en espera guardados.`)}
+function exportOrdersJSON(){syncFromStorage();const d=new Date().toISOString();downloadBlob(new Blob([JSON.stringify({app:'PANACEA',type:'orders-backup',version:2,exportedAt:d,totalOrders:orders.length,totalWaitingCustomers:waitingCustomers.length,orders,waitingCustomers},null,2)],{type:'application/json'}),`panacea_respaldo_${stamp()}.json`);localStorage.setItem(BACKUP_META_KEY,JSON.stringify({lastBackupDate:d,lastBackupOrderCount:orders.length,fingerprints:backupFingerprints()}));updateBackupUI();showToast(`✅ Respaldo creado correctamente. ${orders.length} pedidos y ${waitingCustomers.length} solicitudes en espera guardados.`)}
 /* CARGAR LIBRERÍA EXCEL */
 function loadXLSX(){
   return new Promise((resolve,reject)=>{
@@ -5302,7 +5409,7 @@ async function exportOrdersExcel(){
           }
 
 function sameOrder(a,b){
-  return ['orderNumber','createdAt','customer','phone','products','status']
+  return ['orderNumber','createdAt','customer','phone','products','status','totals','cancellation']
     .every(k=>JSON.stringify(a[k]??null)===JSON.stringify(b[k]??null));
 }
 
@@ -5336,7 +5443,7 @@ function getRestoreOrderSummary(order){
     'Teléfono':order.phone||'—',
     'Productos':restoreProductText(order),
     'Estado':statusLabel(order.status),
-    'Total':money(order.total??order.amount??0,order.currency||'CUP')
+    'Total':formatTotals(order.totals)
   };
 }
 
@@ -5544,6 +5651,8 @@ function finishRestore(){
   const analysis=pendingRestoreAnalysis;
   if(!analysis)return;
 
+  syncFromStorage();
+
   const restoredOrders=[...orders];
 
   analysis.changedOrders.forEach((conflict,index)=>{
@@ -5559,7 +5668,9 @@ function finishRestore(){
   });
 
   if(analysis.newOrders.length){
-    restoredOrders.push(...analysis.newOrders);
+    restoredOrders.push(...analysis.newOrders.filter(x=>
+      !restoredOrders.some(o=>String(o.orderNumber)===String(x.orderNumber))
+    ));
   }
 
   const replaced=restoreConflictChoices.filter(choice=>choice==='backup').length;
@@ -5634,6 +5745,7 @@ function closeRestoreDialog(){
 }
 
 function handleRestoreFile(file){
+  syncFromStorage();
   if(!file)return;
 
   const reader=new FileReader();
@@ -5686,7 +5798,10 @@ const BACKUP_REMINDER_LATER_KEY='panacea-admin-backup-reminder-later';
 
 function getOrdersSinceBackup(){
   const m=loadBackupMeta();
-  return Math.max(0,orders.length-(m.lastBackupOrderCount||0));
+  /* Respaldos hechos con la versión anterior del panel: solo se conoce la cantidad. */
+  if(!m.fingerprints)return Math.max(0,orders.length-(m.lastBackupOrderCount||0));
+  const now=backupFingerprints(),before=m.fingerprints;
+  return new Set([...Object.keys(now),...Object.keys(before)].filter(k=>now[k]!==before[k])).size;
 }
 
 function formatBackupReminderDate(value){
@@ -5789,6 +5904,10 @@ let toastTimer=null;
 
 function showToast(m){
 
+  /* Una ventana abierta tapa el aviso si no está dentro de ella. */
+  const openDialogs=document.querySelectorAll('dialog[open]');
+  (openDialogs[openDialogs.length-1]||document.body).appendChild(adminToast);
+
   adminToast.textContent=m;
 
   adminToast.classList.add('show');
@@ -5888,6 +6007,39 @@ previewFlexibleBtn.addEventListener('click',previewFlexibleImport);
 document.getElementById('flexibleForm').addEventListener('submit',e=>{e.preventDefault();createFlexibleOrder();});
 
 
+/* Si se corrige algo después de "Revisar", hay que revisar de nuevo. */
+
+function resetImportPreview(){
+  if(!pendingParsedOrder)return;
+  pendingParsedOrder=null;
+  importPreview.hidden=true;
+  saveImportBtn.hidden=true;
+  previewImportBtn.hidden=false;
+}
+
+function resetFlexiblePreview(){
+  if(!pendingFlexibleOrder)return;
+  pendingFlexibleOrder=null;
+  flexiblePreview.hidden=true;
+  saveFlexibleBtn.hidden=true;
+  previewFlexibleBtn.hidden=false;
+}
+
+whatsappMessage.addEventListener('input',resetImportPreview);
+document.getElementById('flexibleForm').addEventListener('input',resetFlexiblePreview);
+document.getElementById('addFlexibleProductBtn').addEventListener('click',resetFlexiblePreview);
+
+
+/* Refrescar esta pestaña cuando otra guarda cambios. */
+
+window.addEventListener('storage',e=>{
+  if(e.key!==null&&e.key!==ADMIN_STORAGE_KEY&&e.key!==WAITING_STORAGE_KEY)return;
+  syncFromStorage();
+  renderAll();
+  updateBackupUI();
+});
+
+
 /* ==========================================
    BÚSQUEDA
 ========================================== */
@@ -5979,20 +6131,7 @@ document.getElementById('restoreFileInput').addEventListener('change',e=>handleR
    INICIALIZAR
 ========================================== */
 
-calendarDate=new Date(
-  2026,
-  8,
-  1
-);
-
-
-/*
-  Septiembre de 2026:
-  1 = martes.
-
-  Al abrir la página el calendario
-  mostrará este mes correctamente.
-*/
+calendarDate=new Date();
 
 renderCalendar();
 

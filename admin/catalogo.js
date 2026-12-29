@@ -8,6 +8,7 @@ let selected = new Set();
 let imageFiles = new Map();
 let dirtyFields = new Set();
 let deletedImagePaths = new Set();
+const imageVersion = Date.now();
 
 const moneyFmt = n => new Intl.NumberFormat('es-CU',{maximumFractionDigits:2}).format(Number(n)||0);
 const categoryName = c => ({'reposteria-panaderia':'Repostería y Panadería',aseo:'Aseo y Limpieza',ferreteria:'Ferretería','ofertas-pallet':'Ofertas por pallet',otros:'Otros'}[c]||c);
@@ -22,14 +23,14 @@ function render(){
  $('publishBtn').disabled=!dirtyFields.size&&!imageFiles.size&&!deletedImagePaths.size;
  $('productsBody').innerHTML=visibleProducts().map(p=>`<tr data-id="${escapeHtml(p.id)}">
  <td><input type="checkbox" data-select="${escapeHtml(p.id)}" ${selected.has(p.id)?'checked':''}></td>
- <td><div class="cm-product"><img src="../${escapeHtml(p.image)}?v=${Date.now()}" alt="" onerror="this.style.opacity='.25'"><div><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(categoryName(p.category))} · ${escapeHtml(p.presentation)}<br>ID: ${escapeHtml(p.id)}</small></div></div></td>
- <td><input type="number" min="0" step="any" data-field="price" value="${Number(p.price)||0}" aria-label="Precio de ${escapeHtml(p.name)}"></td>
+ <td><div class="cm-product"><img src="../${escapeHtml(p.image)}?v=${imageVersion}" alt="" onerror="this.style.opacity='.25'"><div><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(categoryName(p.category))} · ${escapeHtml(p.presentation)}<br>ID: ${escapeHtml(p.id)}</small></div></div></td>
+ <td><input type="number" min="0" step="any" data-field="price" value="${p.price??''}" aria-label="Precio de ${escapeHtml(p.name)}"></td>
  <td><select data-field="currency"><option value="CUP" ${p.currency==='CUP'?'selected':''}>CUP</option><option value="USD" ${p.currency==='USD'?'selected':''}>USD</option></select></td>
  <td><select data-field="availability"><option value="unlimited" ${p.availability==='unlimited'?'selected':''}>Disponible</option><option value="limited" ${p.availability==='limited'?'selected':''}>Limitado</option><option value="out" ${p.availability==='out'?'selected':''}>Agotado</option></select>${p.availability==='limited'?`<label class="cm-stock">Quedan<input type="number" min="1" step="1" data-field="stock" value="${p.stock??''}" aria-label="Cantidad disponible de ${escapeHtml(p.name)}"></label>`:''}</td>
  <td class="cm-image-cell"><label>📷 Reemplazar imagen<input type="file" accept="image/jpeg,image/png,image/webp" data-image="${escapeHtml(p.id)}"></label><small>${escapeHtml(imageFiles.has(p.id)?imageFiles.get(p.id).name:p.image)}</small></td>
  <td><button type="button" class="cm-delete-btn" data-delete="${escapeHtml(p.id)}">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="7" class="cm-loading">No hay productos que coincidan.</td></tr>';
 }
-function updateField(id,field,value){const p=products.find(x=>x.id===id);if(!p)return;p[field]=field==='price'?Math.max(0,Number(value)||0):field==='stock'?(Number(value)>0?Math.floor(Number(value)):null):value;markDirty(id,field);if(field==='availability'){p.stock=value==='out'?0:null;markDirty(id,'stock');render();return;}renderSummaryOnly();}
+function updateField(id,field,value){const p=products.find(x=>x.id===id);if(!p)return;p[field]=field==='price'?(value===''||!(Number(value)>=0)?null:Number(value)):field==='stock'?(Number(value)>0?Math.floor(Number(value)):null):value;markDirty(id,field);if(field==='availability'){p.stock=value==='out'?0:null;markDirty(id,'stock');render();return;}renderSummaryOnly();}
 function renderSummaryOnly(){$('selectedCount').textContent=selected.size;$('changeSummary').textContent=`${dirtyFields.size} cambio(s) de datos · ${imageFiles.size} imagen(es) · ${deletedImagePaths.size} imagen(es) por eliminar`;$('publishBtn').disabled=!dirtyFields.size&&!imageFiles.size&&!deletedImagePaths.size;}
 $('productsBody').addEventListener('click',e=>{const btn=e.target.closest('[data-delete]');if(!btn)return;const id=btn.dataset.delete,p=products.find(x=>x.id===id);if(!p)return;if(!confirm(`¿Eliminar "${p.name}" del catálogo? Esta acción se aplicará a la página cuando publiques los cambios.`))return;products=products.filter(x=>x.id!==id);selected.delete(id);imageFiles.delete(id);const published=original.find(x=>x.id===id);if(published?.image)deletedImagePaths.add(published.image);dirtyFields.add(`${id}:deleted`);render();notify(`Producto "${p.name}" marcado para eliminar. Publica los cambios para retirarlo de la tienda.`);});
 $('productsBody').addEventListener('change',async e=>{
@@ -41,7 +42,7 @@ $('productsBody').addEventListener('input',e=>{const field=e.target.dataset.fiel
 $('searchProducts').addEventListener('input',render);$('categoryFilter').addEventListener('change',render);$('availabilityFilter').addEventListener('change',render);
 $('selectAll').addEventListener('change',e=>{visibleProducts().forEach(p=>e.target.checked?selected.add(p.id):selected.delete(p.id));render();});
 $('clearSelectionBtn').addEventListener('click',()=>{selected.clear();$('selectAll').checked=false;render();});
-$('applyBulkBtn').addEventListener('click',()=>{const amount=Number($('bulkAmount').value);if(!selected.size)return notify('Selecciona primero los productos que deseas modificar.',true);if(!Number.isFinite(amount))return notify('Introduce un valor válido.',true);const op=$('bulkOperation').value;products.forEach(p=>{if(!selected.has(p.id))return;p.price=op==='percent'?Math.max(0,Math.round(p.price*(1+amount/100)*100)/100):Math.max(0,Math.round((p.price+amount)*100)/100);markDirty(p.id,'price');});render();notify(`Se ajustaron los precios de ${selected.size} productos. Revisa los importes antes de publicar.`);});
+$('applyBulkBtn').addEventListener('click',()=>{const amount=Number($('bulkAmount').value);if(!selected.size)return notify('Selecciona primero los productos que deseas modificar.',true);if(!Number.isFinite(amount))return notify('Introduce un valor válido.',true);const op=$('bulkOperation').value;products.forEach(p=>{if(!selected.has(p.id)||p.price===null)return;p.price=op==='percent'?Math.max(0,Math.round(p.price*(1+amount/100)*100)/100):Math.max(0,Math.round((p.price+amount)*100)/100);markDirty(p.id,'price');});render();notify(`Se ajustaron los precios de ${selected.size} productos. Revisa los importes antes de publicar.`);});
 function slugify(value){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);}
 // Reduce la foto a 900 px y la guarda en WebP para que la tienda cargue rápido. Si el navegador no puede, sube la original.
 async function shrinkImage(file){
@@ -76,8 +77,59 @@ $('addProductBtn').addEventListener('click',async()=>{
 function csvCell(v){const s=String(v??'');return /[",\n;]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;}
 $('exportCsvBtn').addEventListener('click',()=>{const headers=['id','name','category','presentation','price','currency','priceLabel','availability','stock','image','description'];const csv=[headers.join(';'),...products.map(p=>headers.map(h=>csvCell(p[h])).join(';'))].join('\r\n');download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'panacea_catalogo.csv');});
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],next=text[i+1];if(quoted){if(c==='"'&&next==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}else if(c==='"')quoted=true;else if(c===';'||c===','){row.push(cell);cell='';}else if(c==='\n'){row.push(cell.replace(/\r$/,''));rows.push(row);row=[];cell='';}else cell+=c;}if(cell.length||row.length){row.push(cell);rows.push(row);}return rows.filter(r=>r.some(x=>x.trim()));}
-$('importCsvInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const text=await file.text(),rows=parseCsv(text),headers=rows.shift().map(x=>x.trim().replace(/^\ufeff/,'')),idx=headers.indexOf('id');if(idx<0)throw Error('El CSV debe incluir una columna id.');let updated=0;for(const row of rows){const id=row[idx],p=products.find(x=>x.id===id);if(!p)continue;headers.forEach((h,i)=>{if(!['price','currency','availability','stock','name','presentation','priceLabel','description'].includes(h)||row[i]===undefined||row[i]==='')return;if(h==='price'||h==='stock')p[h]=row[i]==='null'?null:Number(row[i]);else p[h]=row[i];markDirty(id,h);});if(p.availability==='out')p.stock=0;if(p.availability==='unlimited')p.stock=null;if(headers.includes('availability'))markDirty(id,'stock');updated++;}render();notify(`Importación terminada: ${updated} producto(s) actualizados. Revisa la tabla.`);}catch(err){notify(`No se pudo importar el CSV: ${err.message}`,true);}e.target.value='';});
+// Excel en español separa con ; y usa la coma para los decimales: el separador se deduce de la primera línea.
+function parseCsv(text){
+ const head=text.split('\n',1)[0],sep=[';','\t',','].map(c=>({c,n:head.split(c).length})).sort((a,b)=>b.n-a.n)[0].c;
+ const rows=[];let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){const c=text[i],next=text[i+1];if(quoted){if(c==='"'&&next==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}else if(c==='"'&&cell==='')quoted=true;else if(c===sep){row.push(cell);cell='';}else if(c==='\n'){row.push(cell.replace(/\r$/,''));rows.push(row);row=[];cell='';}else cell+=c;}
+ if(cell.length||row.length){row.push(cell.replace(/\r$/,''));rows.push(row);}
+ return rows.filter(r=>r.some(x=>x.trim()));
+}
+// Excel puede guardar el CSV sin UTF-8; en ese caso se lee como Windows para no romper las tildes.
+async function readText(file){const bytes=await file.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{return new TextDecoder('windows-1252').decode(bytes);}}
+// "4090,5" y "4090.5" son decimales; "47.000", "47,000" y "47 000" son miles. Devuelve null si no es un número.
+function parsePrice(value){
+ const s=value.replace(/[\s\u00a0\u202f]/g,'');
+ if(/^\d+$/.test(s)||/^0[.,]\d+$/.test(s))return Number(s.replace(',','.'));
+ const m=s.match(/^(\d+|\d{1,3}(?:[.,]\d{3})+)(?:[.,](\d{1,2}))?$/);
+ return m?Number(`${m[1].replace(/[.,]/g,'')}.${m[2]||0}`):null;
+}
+const AVAILABILITY={unlimited:'unlimited',disponible:'unlimited',limited:'limited',limitado:'limited','existencias limitadas':'limited',out:'out',agotado:'out'};
+// Comprueba una fila completa antes de aplicarla. Lanza un error con el motivo si algo no es válido.
+function readCsvRow(headers,row){
+ if(row.slice(headers.length).some(x=>x.trim()))throw Error('tiene más columnas de las esperadas');
+ const out={};
+ headers.forEach((h,i)=>{
+  const v=(row[i]??'').trim();if(!v)return;
+  if(h==='price'){out.price=parsePrice(v);if(out.price===null)throw Error(`precio no válido: ${v}`);}
+  else if(h==='stock'){if(v==='null')return;if(!/^\d+$/.test(v))throw Error(`cantidad no válida: ${v}`);out.stock=Number(v);}
+  else if(h==='currency'){out.currency=v.toUpperCase();if(!['CUP','USD'].includes(out.currency))throw Error(`moneda no válida: ${v}`);}
+  else if(h==='availability'){out.availability=AVAILABILITY[v.toLowerCase()];if(!out.availability)throw Error(`disponibilidad no válida: ${v}`);}
+  else if(['name','presentation','priceLabel','description'].includes(h))out[h]=v;
+ });
+ return out;
+}
+$('importCsvInput').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const rows=parseCsv((await readText(file)).replace(/^\ufeff/,'')),headers=(rows.shift()||[]).map(x=>x.trim()),idx=headers.indexOf('id');
+  if(idx<0)throw Error('El CSV debe incluir una columna id.');
+  let updated=0;const skipped=[];
+  for(const row of rows){
+   const id=(row[idx]||'').trim(),p=products.find(x=>x.id===id);
+   if(!p){skipped.push(`${id||'fila sin id'} (no está en el catálogo)`);continue;}
+   let values;try{values=readCsvRow(headers,row);}catch(err){skipped.push(`${p.name} (${err.message})`);continue;}
+   const next={...p,...values};
+   if(next.availability==='out')next.stock=0;if(next.availability==='unlimited')next.stock=null;
+   const changed=Object.keys(next).filter(k=>next[k]!==p[k]);if(!changed.length)continue;
+   changed.forEach(k=>{p[k]=next[k];markDirty(id,k);});updated++;
+  }
+  render();
+  notify(`Importación terminada: ${updated} producto(s) con cambios. Revisa la tabla antes de publicar.${skipped.length?` No se importaron ${skipped.length}: ${skipped.join('; ')}.`:''}`,skipped.length>0);
+ }catch(err){notify(`No se pudo importar el CSV: ${err.message}`,true);}
+ e.target.value='';
+});
+window.addEventListener('beforeunload',e=>{if(dirtyFields.size||imageFiles.size||deletedImagePaths.size){e.preventDefault();e.returnValue='';}});
 function b64(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(file);});}
 async function api(url,token,options={}){const res=await fetch(`https://api.github.com${url}`,{...options,headers:{Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(options.headers||{})}});const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.message||`GitHub respondió ${res.status}`);return data;}
 function serializeProducts(list){return 'const PRODUCTS = '+JSON.stringify(list,null,2)+';\n';}
@@ -108,6 +160,8 @@ $('publishBtn').addEventListener('click',async()=>{
  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!branch)return notify('Comprueba el nombre del repositorio y la rama.',true);
  const sinCantidad=products.find(p=>p.availability==='limited'&&!(Number(p.stock)>0)&&[...dirtyFields].some(x=>x.startsWith(`${p.id}:`)));
  if(sinCantidad)return notify(`Indica cuántas unidades quedan de "${sinCantidad.name}" antes de publicar.`,true);
+ const sinPrecio=products.find(p=>p.price===null||!Number.isFinite(p.price));
+ if(sinPrecio)return notify(`Escribe el precio de "${sinPrecio.name}" antes de publicar.`,true);
  const deleted=[...dirtyFields].filter(x=>x.endsWith(':deleted')).length;
  const summary=`Se publicará el catálogo con ${products.length} productos.\nCambios de datos: ${dirtyFields.size}.\nProductos nuevos: ${[...dirtyFields].filter(x=>x.endsWith(':new')).length}.\nProductos eliminados: ${deleted}.\nImágenes nuevas/reemplazadas: ${imageFiles.size}.\nImágenes que se eliminarán del repositorio: ${deletedImagePaths.size}.\n\n¿Deseas continuar?`;
  if(!confirm(summary))return;
