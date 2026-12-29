@@ -46,9 +46,14 @@ function filteredProducts(){
   }));
 }
 
+// Abre WhatsApp con el producto agotado ya escrito
+function notifyUrl(p){
+  const msg = `🔔 AVÍSAME CUANDO LLEGUE\n\nHola, me interesa este producto agotado:\n• ${p.name} (${p.presentation.replace(/\.$/,'')})\n\n¿Me avisan cuando esté disponible? Gracias.`;
+  return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+}
+
 function productCard(p){
   const [label, cls] = availabilityLabel(p);
-  const disabled = isAvailable(p) ? '' : 'disabled';
   const low = isAvailable(p) && hasStockLimit(p) && p.stock <= 3 ? ' · últimas unidades' : '';
 
   return `<article class="product-card">
@@ -68,9 +73,9 @@ function productCard(p){
       </div>
 
       <div class="product-actions">
-        <button class="add-btn" data-add="${p.id}" ${disabled}>
-          ${isAvailable(p) ? '🛒 Agregar<span class="add-btn-extra"> al carrito</span>' : 'Agotado'}
-        </button>
+        ${isAvailable(p)
+          ? `<button class="add-btn" data-add="${p.id}">🛒 Agregar<span class="add-btn-extra"> al carrito</span></button>`
+          : `<a class="add-btn notify-btn" href="${notifyUrl(p)}" target="_blank" rel="noopener noreferrer" aria-label="Avísame cuando llegue ${p.name}">🔔 Avísame<span class="add-btn-extra"> cuando llegue</span></a>`}
       </div>
     </div>
   </article>`;
