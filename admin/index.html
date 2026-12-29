@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="../styles.css">
 
   <!-- Estilos exclusivos del administrador -->
-  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="admin.css?v=2">
 </head>
 
 <body>
@@ -670,7 +670,7 @@
           <div class="backup-info">
 
             <small>
-              Pedidos desde último respaldo
+              Cambios desde último respaldo
             </small>
 
             <strong id="ordersSinceBackup">
@@ -917,6 +917,8 @@
 
 
         </div>
+
+        <div id="previewWarning" class="parse-error" role="alert" hidden></div>
 
         <button type="button" class="waiting-preview-btn" id="addWaitingFromImportBtn">⏳ Añadir producto a lista de espera</button>
 
@@ -1173,7 +1175,7 @@
        JAVASCRIPT
        ========================================== -->
 
-  <script src="admin.js?v=8"></script>
+  <script src="admin.js?v=9"></script>
 
 </body>
 </html>

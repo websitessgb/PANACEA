@@ -2372,3 +2372,9 @@ body{
 .flexible-entry-row{grid-template-columns:minmax(150px,1.7fr) minmax(65px,.55fr) minmax(90px,.9fr) minmax(95px,.9fr) minmax(95px,.9fr) 34px;}
 .flexible-entry-row .flex-entry-price-usd{background:#f0f3ef;color:#526b55;font-weight:700;}
 @media(max-width:760px){.flexible-entry-row{grid-template-columns:1fr 1fr;}.flexible-entry-row label:first-child{grid-column:1/-1;}.flexible-entry-row label:nth-child(3){grid-column:1/-1;}.flex-entry-remove{justify-self:end;}}
+
+/* Cabecera en el teléfono: los botones pasan a otra línea en vez de salirse */
+@media(max-width:650px){.admin-nav{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:10px;}.admin-nav-actions{flex-wrap:wrap;width:100%;}}
+
+/* "hidden" debe ocultar también los botones con display propio */
+.admin-primary-btn[hidden],.admin-secondary-btn[hidden]{display:none;}
