@@ -254,8 +254,8 @@ const PRODUCTS = [
     "price": 50000,
     "currency": "CUP",
     "priceLabel": "por caja",
-    "availability": "unlimited",
-    "stock": null,
+    "availability": "out",
+    "stock": 0,
     "image": "assets/products/reposteria-panaderia/levadura_apalav.webp",
     "description": "Levadura seca instantánea, presentación caja 10 kg"
   },
