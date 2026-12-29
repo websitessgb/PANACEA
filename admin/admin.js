@@ -2024,11 +2024,15 @@ function parseProducts(t){
 
 function parseNumber(v){
 
+  /* "46,500" son miles; "100.5" o "100,50" son decimales:
+     solo es decimal el último separador seguido de 1 o 2 cifras. */
+  const s=String(v??'').replace(/[^\d.,-]/g,'');
+  const m=s.match(/^(.*)[.,](\d{1,2})$/);
+
   return Number(
-    String(v??'')
-      .replace(/\./g,'')
-      .replace(/,/g,'')
-      .replace(/[^\d.-]/g,'')
+    m
+      ?`${m[1].replace(/[.,]/g,'')||0}.${m[2]}`
+      :s.replace(/[.,]/g,'')
   )||0;
 }
 

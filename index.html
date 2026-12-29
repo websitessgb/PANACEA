@@ -23,6 +23,7 @@
     <div class="container nav-wrap">
       <a class="brand" href="#inicio" aria-label="Panacea inicio"><span class="brand-mark">P</span><span>PANACEA</span></a>
       <nav class="desktop-nav" aria-label="Navegación principal">
+        <a href="#ofertas" id="offersLink" hidden>Ofertas por pallet</a>
         <a href="#catalogo">Catálogo</a>
         <a href="#contacto">Contacto</a>
         <button class="cart-button" id="openCart" type="button">🛒 Carrito <span id="cartCount">0</span></button>
@@ -62,6 +63,13 @@
           <button class="category-card" data-category="ferreteria"><span>🔨</span><strong>Ferretería</strong><small>Herramientas y soluciones</small></button>
           <button class="category-card" data-category="otros"><span>📦</span><strong>Otros</strong><small>Más productos</small></button>
         </div>
+      </div>
+    </section>
+
+    <section class="offers section" id="ofertas" aria-labelledby="offers-title" hidden>
+      <div class="container">
+        <div class="section-heading"><p class="eyebrow">Compra al por mayor</p><h2 id="offers-title">Ofertas por pallet</h2><p class="offers-copy">Precios para compras de pallets completos.</p></div>
+        <div id="offersGrid" class="product-grid"></div>
       </div>
     </section>
 
@@ -208,6 +216,7 @@
 
   <aside class="cart-drawer" id="cartDrawer" aria-hidden="true">
     <div class="drawer-header"><div><p class="eyebrow">Tu selección</p><h2>Mi carrito</h2></div><button id="closeCart" type="button" aria-label="Cerrar carrito">×</button></div>
+    <p id="cartNotice" class="cart-notice" role="status" hidden></p>
     <div id="cartItems" class="cart-items"></div>
     <div class="cart-empty" id="cartEmpty"><div>🛒</div><h3>Tu carrito está vacío</h3><p>Agrega productos del catálogo para comenzar.</p></div>
     <div class="cart-footer" id="cartFooter" hidden>
