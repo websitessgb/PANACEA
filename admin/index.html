@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
 
   <title>PANACEA · Administración</title>
 
@@ -24,7 +25,7 @@
   <link rel="stylesheet" href="../styles.css">
 
   <!-- Estilos exclusivos del administrador -->
-  <link rel="stylesheet" href="admin.css?v=2">
+  <link rel="stylesheet" href="admin.css?v=3">
 </head>
 
 <body>
@@ -621,6 +622,41 @@
 
 
     <!-- ==========================================
+         TELÉFONOS DE LAS FACTURADORAS
+         ========================================== -->
+
+    <section class="admin-container backup-section" id="facturadoras">
+
+      <div class="backup-card">
+
+        <p class="admin-eyebrow">FACTURACIÓN</p>
+
+        <h2>Teléfonos de las facturadoras</h2>
+
+        <p class="backup-heading-description">
+          Se guardan solo en este navegador y en tus respaldos. No aparecen en la web.
+        </p>
+
+        <form id="billerForm" class="biller-form">
+
+          <label>Facturadora 1
+            <input type="tel" id="billerPhone1" inputmode="tel" autocomplete="off" placeholder="8 cifras">
+          </label>
+
+          <label>Facturadora 2
+            <input type="tel" id="billerPhone2" inputmode="tel" autocomplete="off" placeholder="8 cifras">
+          </label>
+
+          <button type="submit" class="admin-primary-btn">Guardar teléfonos</button>
+
+        </form>
+
+      </div>
+
+    </section>
+
+
+    <!-- ==========================================
          SEGURIDAD / RESPALDOS
          ========================================== -->
 
@@ -1175,7 +1211,7 @@
        JAVASCRIPT
        ========================================== -->
 
-  <script src="admin.js?v=9"></script>
+  <script src="admin.js?v=10"></script>
 
 </body>
 </html>
