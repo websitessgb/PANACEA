@@ -4871,10 +4871,48 @@ function normalizeCubanPhone(phone){
 }
 
 
-const BILLER_PHONES={
-  1:'52990506',
-  2:'53231470'
-};
+/* Los teléfonos no van en el código, que es público: se guardan en este navegador. */
+const BILLER_PHONES_KEY='panacea-admin-biller-phones';
+
+function loadBillerPhones(){
+  try{
+    return JSON.parse(localStorage.getItem(BILLER_PHONES_KEY)||'{}')||{};
+  }catch(e){
+    return{};
+  }
+}
+
+function saveBillerPhones(phones){
+  localStorage.setItem(BILLER_PHONES_KEY,JSON.stringify(phones));
+  renderBillerPhones();
+}
+
+function renderBillerPhones(){
+  const phones=loadBillerPhones();
+  [1,2].forEach(n=>{
+    document.getElementById(`billerPhone${n}`).value=phones[n]||'';
+  });
+}
+
+function submitBillerPhones(){
+
+  const phones={};
+
+  for(const n of [1,2]){
+
+    const value=document.getElementById(`billerPhone${n}`).value.trim();
+
+    if(!value)continue;
+
+    if(!/^53[0-9]{8}$/.test(normalizeCubanPhone(value)))
+      return showToast(`Revisa el teléfono de la facturadora ${n}: deben ser 8 cifras.`);
+
+    phones[n]=value;
+  }
+
+  saveBillerPhones(phones);
+  showToast('Teléfonos guardados en este navegador.');
+}
 
 
 function sendToBiller(orderNumber,billerNumber){
@@ -4887,13 +4925,21 @@ function sendToBiller(orderNumber,billerNumber){
   if(!o)return;
 
 
-  const phone=normalizeCubanPhone(BILLER_PHONES[Number(billerNumber)]);
+  const phone=normalizeCubanPhone(loadBillerPhones()[billerNumber]);
 
 
-  if(!phone)
+  if(!phone){
+
+    orderDialog.close();
+
+    const input=document.getElementById(`billerPhone${billerNumber}`);
+    input.scrollIntoView({block:'center'});
+    input.focus();
+
     return showToast(
-      'No se encontró el número de la facturadora.'
+      `Escribe y guarda el teléfono de la facturadora ${billerNumber}.`
     );
+  }
 
 
   window.open(
@@ -5111,7 +5157,7 @@ function updateBackupUI(){
 }
 function downloadBlob(b,n){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}`}
-function exportOrdersJSON(){syncFromStorage();const d=new Date().toISOString();downloadBlob(new Blob([JSON.stringify({app:'PANACEA',type:'orders-backup',version:2,exportedAt:d,totalOrders:orders.length,totalWaitingCustomers:waitingCustomers.length,orders,waitingCustomers},null,2)],{type:'application/json'}),`panacea_respaldo_${stamp()}.json`);localStorage.setItem(BACKUP_META_KEY,JSON.stringify({lastBackupDate:d,lastBackupOrderCount:orders.length,fingerprints:backupFingerprints()}));updateBackupUI();showToast(`✅ Respaldo creado correctamente. ${orders.length} pedidos y ${waitingCustomers.length} solicitudes en espera guardados.`)}
+function exportOrdersJSON(){syncFromStorage();const d=new Date().toISOString();downloadBlob(new Blob([JSON.stringify({app:'PANACEA',type:'orders-backup',version:2,exportedAt:d,totalOrders:orders.length,totalWaitingCustomers:waitingCustomers.length,orders,waitingCustomers,billerPhones:loadBillerPhones()},null,2)],{type:'application/json'}),`panacea_respaldo_${stamp()}.json`);localStorage.setItem(BACKUP_META_KEY,JSON.stringify({lastBackupDate:d,lastBackupOrderCount:orders.length,fingerprints:backupFingerprints()}));updateBackupUI();showToast(`✅ Respaldo creado correctamente. ${orders.length} pedidos y ${waitingCustomers.length} solicitudes en espera guardados.`)}
 /* CARGAR LIBRERÍA EXCEL */
 function loadXLSX(){
   return new Promise((resolve,reject)=>{
@@ -5695,6 +5741,9 @@ function finishRestore(){
     saveWaitingCustomers();
   }
 
+  /* Los teléfonos del respaldo solo completan los que falten aquí. */
+  saveBillerPhones({...analysis.backupBillerPhones,...loadBillerPhones()});
+
   saveOrders();
   renderAll();
   closeRestoreDialog();
@@ -5784,6 +5833,7 @@ function handleRestoreFile(file){
       });
 
       analysis.backupWaitingCustomers=backupWaitingCustomers;
+      analysis.backupBillerPhones=parsed?.billerPhones||{};
       renderRestoreAnalysis(analysis);
 
     }catch(error){
@@ -6120,6 +6170,7 @@ document.getElementById('backupToggle').addEventListener('click',()=>{
 });
 
 /* EVENTOS DE RESPALDOS */
+document.getElementById('billerForm').addEventListener('submit',e=>{e.preventDefault();submitBillerPhones();});
 document.getElementById('exportOrdersBtn').addEventListener('click',exportOrdersJSON);
 document.getElementById('exportExcelBtn').addEventListener('click',exportOrdersExcel);
 document.getElementById('restoreOrdersBtn').addEventListener('click',openRestoreDialog);
@@ -6136,5 +6187,6 @@ calendarDate=new Date();
 renderCalendar();
 
 renderAll();
+renderBillerPhones();
 updateBackupUI();
 checkBackupReminder();
