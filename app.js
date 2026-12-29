@@ -7,11 +7,14 @@ let searchTerm = '';
 const money = (n, currency='CUP') => `${new Intl.NumberFormat('es-CU').format(n)} ${currency}`;
 const productById = id => PRODUCTS.find(p => p.id === id);
 const saveCart = () => { localStorage.setItem('panacea-cart', JSON.stringify(cart)); renderCart(); };
-const isAvailable = p => p.availability !== 'out';
-const maxQty = p => p.availability === 'limited' ? p.stock : Infinity;
+// "Limitado" sin cantidad indicada se vende sin tope
+const hasStockLimit = p => p.availability === 'limited' && p.stock !== null && p.stock !== undefined && p.stock !== '';
+const isAvailable = p => p.availability !== 'out' && !(hasStockLimit(p) && Number(p.stock) <= 0);
+const maxQty = p => hasStockLimit(p) ? Number(p.stock) : Infinity;
 
 function availabilityLabel(p){
-  if(p.availability === 'out') return ['Agotado','out'];
+  if(!isAvailable(p)) return ['Agotado','out'];
+  if(p.availability === 'limited' && !hasStockLimit(p)) return ['Últimas unidades','limited'];
   if(p.availability === 'limited') return [`${p.stock} disponibles`,'limited'];
   return ['Disponible',''];
 }
@@ -19,7 +22,7 @@ function availabilityLabel(p){
 function filteredProducts(){
   return PRODUCTS.filter(p => {
     const catOk = activeCategory === 'all' || p.category === activeCategory;
-    const avOk = activeAvailability === 'all' || (activeAvailability === 'out' ? p.availability === 'out' : isAvailable(p));
+    const avOk = activeAvailability === 'all' || (activeAvailability === 'out' ? !isAvailable(p) : isAvailable(p));
     const q = searchTerm.toLowerCase();
     const text = `${p.name} ${p.presentation} ${p.description}`.toLowerCase();
     return catOk && avOk && (!q || text.includes(q));
@@ -35,8 +38,8 @@ function renderProducts(){
 
   grid.innerHTML = list.map(p => {
     const [label, cls] = availabilityLabel(p);
-    const disabled = p.availability === 'out' ? 'disabled' : '';
-    const low = p.availability === 'limited' && p.stock <= 3 ? ' · últimas unidades' : '';
+    const disabled = isAvailable(p) ? '' : 'disabled';
+    const low = isAvailable(p) && hasStockLimit(p) && p.stock <= 3 ? ' · últimas unidades' : '';
 
     return `<article class="product-card">
       <div class="product-image">
@@ -56,7 +59,7 @@ function renderProducts(){
 
         <div class="product-actions">
           <button class="add-btn" data-add="${p.id}" ${disabled}>
-            ${p.availability === 'out' ? 'Agotado' : '🛒 Agregar al carrito'}
+            ${isAvailable(p) ? '🛒 Agregar al carrito' : 'Agotado'}
           </button>
         </div>
       </div>
@@ -72,7 +75,7 @@ function renderProducts(){
 
 function addToCart(id, qty){
   const p = productById(id);
-  if(!p || p.availability === 'out') return;
+  if(!p || !isAvailable(p)) return;
 
   const current = cart[id] || 0;
   const next = current + qty;
@@ -115,6 +118,28 @@ function setQty(id, qty){
   saveCart();
 }
 
+// Retira del carrito guardado lo que ya no se puede pedir y avisa al cliente
+function syncCart(){
+  const changes = [];
+
+  Object.keys(cart).forEach(id => {
+    const p = productById(id);
+
+    if(!p || !isAvailable(p)){
+      delete cart[id];
+      changes.push(p ? `${p.name} se agotó y lo quitamos de tu carrito.` : 'Quitamos un producto que ya no está en el catálogo.');
+    } else if(cart[id] > maxQty(p)){
+      cart[id] = maxQty(p);
+      changes.push(`Solo quedan ${p.stock} unidades de ${p.name}; ajustamos la cantidad.`);
+    }
+  });
+
+  const notice = document.getElementById('cartNotice');
+  notice.textContent = changes.join(' ');
+  notice.hidden = !changes.length;
+  if(changes.length) localStorage.setItem('panacea-cart', JSON.stringify(cart));
+}
+
 function cartEntries(){
   return Object.entries(cart)
     .map(([id,qty]) => ({
@@ -138,8 +163,7 @@ function renderCart(){
     entries.map(({p,qty}) => {
 
       const canIncrease =
-        p.availability !== 'limited' ||
-        qty < Number(p.stock);
+        qty < maxQty(p);
 
       return `<div class="cart-line">
         <img src="${p.image}" alt="${p.name}">
@@ -162,7 +186,7 @@ function renderCart(){
               class="qty-input"
               data-qty="${p.id}"
               min="1"
-              ${p.availability === 'limited' ? `max="${Number(p.stock)}"` : ''}
+              ${hasStockLimit(p) ? `max="${Number(p.stock)}"` : ''}
               step="1"
               value="${qty}"
               inputmode="numeric"
@@ -221,7 +245,7 @@ function renderCart(){
 
       const p = productById(id);
 
-      if(p && p.availability === 'limited' && qty > Number(p.stock)){
+      if(p && qty > maxQty(p)){
         alert(`Solo quedan ${p.stock} unidades disponibles de ${p.name}.`);
         qty = Number(p.stock);
       }
@@ -474,4 +498,5 @@ ${totals}
    ========================================== */
 
 renderProducts();
+syncCart();
 renderCart();

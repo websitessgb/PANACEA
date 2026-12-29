@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../styles.css">
-<link rel="stylesheet" href="catalogo.css">
+<link rel="stylesheet" href="catalogo.css?v=2">
 </head>
 <body>
 <header class="cm-header">
@@ -43,6 +43,7 @@
       <label>Moneda<select id="newCurrency"><option value="CUP">CUP</option><option value="USD">USD</option></select></label>
       <label>Texto del precio<input id="newPriceLabel" type="text" maxlength="50" placeholder="por unidad, por caja..."></label>
       <label>Disponibilidad<select id="newAvailability"><option value="unlimited">Disponible</option><option value="limited">Existencias limitadas</option><option value="out">Agotado</option></select></label>
+      <label id="newStockField" hidden>Cantidad disponible<input id="newStock" type="number" min="1" step="1" placeholder="Ej. 12"></label>
       <label class="cm-new-description">Descripción<textarea id="newDescription" rows="2" maxlength="500" placeholder="Información adicional del producto (opcional)"></textarea></label>
       <label class="cm-new-image">Fotografía del producto <input id="newImage" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG o WEBP · máximo 8 MB · obligatoria</small></label>
     </div>
@@ -76,5 +77,5 @@
   <section class="cm-help"><h2>Cómo usarlo</h2><ol><li>Edita directamente los precios, moneda o disponibilidad en la tabla.</li><li>Para cambiar una fotografía, pulsa <b>Reemplazar imagen</b> en la fila del producto. Se subirá a su carpeta de categoría.</li><li>También puedes exportar el catálogo a CSV, modificar muchos precios en Excel y volver a importarlo. Conserva la columna <b>id</b> para identificar cada producto.</li><li>Cuando termines, introduce tu token de GitHub y pulsa <b>Revisar y publicar cambios</b>. Se mostrará un resumen antes de enviar los cambios al repositorio.</li></ol><p><b>Consejo:</b> antes de una actualización grande, descarga una copia CSV del catálogo actual.</p></section>
 </main>
 <script src="../products.js"></script>
-<script src="catalogo.js"></script>
+<script src="catalogo.js?v=2"></script>
 </body></html>
