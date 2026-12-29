@@ -24,15 +24,25 @@ const isOffer = p => p.category === 'ofertas-pallet';
 // Disponibles primero y agotados al final, sin cambiar el orden dentro de cada grupo
 const sortByAvailability = list => list.sort((a,b) => Number(isAvailable(b)) - Number(isAvailable(a)));
 
+// "Núcleo" y "nucleo" se buscan igual
+const normalizeText = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const CATEGORY_WORDS = {
+  'reposteria-panaderia': 'repostería panadería',
+  'aseo': 'aseo limpieza',
+  'ferreteria': 'ferretería',
+  'ofertas-pallet': 'oferta pallet'
+};
+
 function filteredProducts(){
+  const words = normalizeText(searchTerm).split(/\s+/).filter(Boolean);
+
   return sortByAvailability(PRODUCTS.filter(p => {
     // Las ofertas por pallet tienen su sección; en el catálogo salen solo al buscar
     if(isOffer(p) && !searchTerm) return false;
     const catOk = activeCategory === 'all' || p.category === activeCategory;
     const avOk = activeAvailability === 'all' || (activeAvailability === 'out' ? !isAvailable(p) : isAvailable(p));
-    const q = searchTerm.toLowerCase();
-    const text = `${p.name} ${p.presentation} ${p.description}`.toLowerCase();
-    return catOk && avOk && (!q || text.includes(q));
+    const text = normalizeText(`${p.name} ${p.presentation} ${p.description} ${CATEGORY_WORDS[p.category] || ''}`);
+    return catOk && avOk && words.every(w => text.includes(w));
   }));
 }
 
@@ -59,7 +69,7 @@ function productCard(p){
 
       <div class="product-actions">
         <button class="add-btn" data-add="${p.id}" ${disabled}>
-          ${isAvailable(p) ? '🛒 Agregar al carrito' : 'Agotado'}
+          ${isAvailable(p) ? '🛒 Agregar<span class="add-btn-extra"> al carrito</span>' : 'Agotado'}
         </button>
       </div>
     </div>
