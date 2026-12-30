@@ -6050,8 +6050,33 @@ function showBackupReminder(type){
   if(!dialog.open)dialog.showModal();
 }
 
+/*
+  Respaldo diario: al abrir el panel, o al volver a él, descarga una copia
+  si hoy todavía no hay ninguna y hay cambios desde la última.
+*/
+function dailyBackup(){
+
+  syncFromStorage();
+
+  if(!orders.length&&!waitingCustomers.length)return;
+
+  const m=loadBackupMeta();
+
+  if(m.lastBackupDate&&sameLocalDay(new Date(m.lastBackupDate),new Date()))return;
+
+  /* Sin huellas no se sabe si hubo cambios: se hace el respaldo. */
+  if(m.fingerprints&&!getOrdersSinceBackup())return;
+
+  exportOrdersJSON();
+  showToast('💾 Respaldo de hoy descargado. Lo tienes en tus descargas.');
+}
+
+
 function checkBackupReminder(){
   if(backupReminderSnoozed())return;
+
+  /* Con todo respaldado no hace falta recordar nada. */
+  if(!getOrdersSinceBackup())return;
 
   const m=loadBackupMeta();
   const last=m.lastBackupDate?new Date(m.lastBackupDate):null;
@@ -6313,4 +6338,9 @@ renderCalendar();
 renderAll();
 renderBillerPhones();
 updateBackupUI();
+dailyBackup();
 checkBackupReminder();
+
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)dailyBackup();
+});
