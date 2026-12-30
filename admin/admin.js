@@ -2420,6 +2420,7 @@ function filteredOrders(){
 
     const s=[
       o.orderNumber,
+      ...(o.previousOrderNumbers||[]),
       o.customer,
       o.phone,
       ...(o.products||[])
@@ -3700,6 +3701,10 @@ function openOrder(orderNumber){
             )}
 
             · Semana ${o.week}
+
+            ${o.previousOrderNumbers?.length
+              ?`<br>Número anterior: ${escapeHTML(o.previousOrderNumbers.join(', '))}`
+              :''}
 
           </div>
 
@@ -5463,6 +5468,123 @@ function sameOrder(a,b){
    RESTAURACIÓN CON RESOLUCIÓN DE CONFLICTOS
 ========================================== */
 
+/*
+  Dos dispositivos pueden dar el mismo número a pedidos distintos.
+  Lo que identifica a un pedido es cuándo se creó y su mensaje original.
+*/
+function orderIdentity(order){
+  return order?.createdAt
+    ?`${order.createdAt}|${order.rawMessage||''}`
+    :`número|${order?.orderNumber}`;
+}
+
+
+function freeOrderNumber(number,taken){
+
+  const m=String(number||'').match(/^(.*-)(\d+)$/);
+  const prefix=m?m[1]:`${number}-`;
+
+  let n=Number(loadOrderSeq()[prefix])||0;
+
+  taken.forEach(x=>{
+    const rest=x.startsWith(prefix)?x.slice(prefix.length):'';
+    if(/^\d+$/.test(rest))n=Math.max(n,Number(rest));
+  });
+
+  return prefix+String(n+1).padStart(3,'0');
+}
+
+
+function renumberOrder(order,to){
+  return{
+    ...order,
+    orderNumber:to,
+    previousOrderNumbers:[
+      ...new Set([...(order.previousOrderNumbers||[]),order.orderNumber])
+    ].filter(x=>x!==to)
+  };
+}
+
+
+/*
+  Decide qué hacer con cada pedido del respaldo sin modificar nada.
+  Si un número ya lo usa otro pedido, se conservan los dos
+  y el que llega recibe un número libre.
+*/
+function planRestore(currentOrders,backupOrders){
+
+  const plan={
+    orders:[...currentOrders],
+    newOrders:[],
+    equalOrders:[],
+    changedOrders:[],
+    renumbered:[]
+  };
+
+  const used=new Set(currentOrders.map(o=>String(o.orderNumber)));
+  const reserved=new Set([...used,...backupOrders.map(o=>String(o.orderNumber))]);
+  const incoming=[];
+
+  backupOrders.forEach(backup=>{
+
+    const id=orderIdentity(backup);
+    const index=plan.orders.findIndex(o=>orderIdentity(o)===id);
+
+    if(index===-1){
+      incoming.push(backup);
+      return;
+    }
+
+    let current=plan.orders[index];
+    const from=String(current.orderNumber);
+    const to=String(backup.orderNumber);
+
+    /* El otro dispositivo ya le cambió el número: se usa el mismo aquí. */
+    if(from!==to&&(backup.previousOrderNumbers||[]).includes(from)&&!used.has(to)){
+      used.delete(from);
+      used.add(to);
+      current=plan.orders[index]=renumberOrder(current,to);
+      plan.renumbered.push({customer:current.customer,from,to});
+    }
+
+    const candidate={...backup,orderNumber:current.orderNumber};
+
+    if(current.previousOrderNumbers)
+      candidate.previousOrderNumbers=current.previousOrderNumbers;
+
+    if(sameOrder(current,candidate))
+      plan.equalOrders.push(candidate);
+    else
+      plan.changedOrders.push({current,backup:candidate});
+  });
+
+  /* Primero los que conservan su número; después los que necesitan otro. */
+  const clashing=[];
+
+  incoming.forEach(order=>{
+    const number=String(order.orderNumber);
+    if(used.has(number)){
+      clashing.push(order);
+      return;
+    }
+    used.add(number);
+    plan.newOrders.push(order);
+  });
+
+  clashing.sort((a,b)=>String(a.orderNumber).localeCompare(String(b.orderNumber)));
+
+  clashing.forEach(order=>{
+    const from=String(order.orderNumber);
+    const to=freeOrderNumber(from,new Set([...used,...reserved]));
+    used.add(to);
+    plan.newOrders.push(renumberOrder(order,to));
+    plan.renumbered.push({customer:order.customer,from,to});
+  });
+
+  return plan;
+}
+
+
 let pendingRestoreAnalysis=null;
 let restoreConflictIndex=0;
 let restoreConflictChoices=[];
@@ -5555,9 +5677,23 @@ function renderRestoreSummary(){
         <p><span>🟢 Pedidos nuevos</span><b>${analysis.newOrders.length}</b></p>
         <p><span>🟡 Ya existentes e iguales</span><b>${analysis.equalOrders.length}</b></p>
         <p><span>🟠 Existentes con cambios</span><b>${changed}</b></p>
+        <p><span>🔢 Cambian de número</span><b>${analysis.renumbered.length}</b></p>
         <p><span>⏳ Clientes en espera</span><b>${analysis.backupWaitingCustomers?.length||0}</b></p>
       </div>
     </div>
+
+    ${analysis.renumbered.length?`
+      <div class="restore-conflicts-intro restore-renumbered">
+        <strong>🔢 Números repetidos: se conservan todos los pedidos</strong>
+        <p>Estos números también los usa otro pedido:</p>
+        <ul>
+          ${analysis.renumbered.map(r=>`
+            <li><b>${escapeHTML(r.customer||'Sin nombre')}</b>: ${escapeHTML(r.from)} pasa a ser <b>${escapeHTML(r.to)}</b></li>
+          `).join('')}
+        </ul>
+        <p>Si ya enviaste el número anterior al cliente o a la facturadora, avísales del nuevo.</p>
+      </div>
+    `:''}
 
     ${changed?`
       <div class="restore-conflicts-intro">
@@ -5699,25 +5835,33 @@ function finishRestore(){
 
   syncFromStorage();
 
-  const restoredOrders=[...orders];
+  /* Otra pestaña guardó pedidos durante la revisión: se analiza de nuevo. */
+  if(JSON.stringify(orders)!==analysis.ordersSnapshot){
+    renderRestoreAnalysis({
+      ...planRestore(orders,analysis.backupOrders),
+      backupOrders:analysis.backupOrders,
+      ordersSnapshot:JSON.stringify(orders),
+      backupWaitingCustomers:analysis.backupWaitingCustomers,
+      backupBillerPhones:analysis.backupBillerPhones
+    });
+    showToast('Tus pedidos cambiaron en otra pestaña. Revisa el resultado de nuevo.');
+    return;
+  }
+
+  const restoredOrders=[...analysis.orders];
 
   analysis.changedOrders.forEach((conflict,index)=>{
     if(restoreConflictChoices[index]!=='backup')return;
 
-    const currentIndex=restoredOrders.findIndex(
-      order=>String(order.orderNumber)===String(conflict.current.orderNumber)
-    );
+    const currentIndex=restoredOrders.indexOf(conflict.current);
 
     if(currentIndex!==-1){
       restoredOrders[currentIndex]=conflict.backup;
     }
   });
 
-  if(analysis.newOrders.length){
-    restoredOrders.push(...analysis.newOrders.filter(x=>
-      !restoredOrders.some(o=>String(o.orderNumber)===String(x.orderNumber))
-    ));
-  }
+  restoredOrders.push(...analysis.newOrders);
+  restoredOrders.forEach(order=>rememberOrderNumber(order.orderNumber));
 
   const replaced=restoreConflictChoices.filter(choice=>choice==='backup').length;
   const kept=analysis.changedOrders.length-replaced;
@@ -5750,6 +5894,7 @@ function finishRestore(){
 
   const parts=[];
   if(analysis.newOrders.length)parts.push(`${analysis.newOrders.length} nuevo${analysis.newOrders.length===1?'':'s'}`);
+  if(analysis.renumbered.length)parts.push(`${analysis.renumbered.length} con número nuevo`);
   if(replaced)parts.push(`${replaced} reemplazado${replaced===1?'':'s'} por el respaldo`);
   if(kept)parts.push(`${kept} actual${kept===1?'':'es'} conservado${kept===1?'':'s'}`);
 
@@ -5807,31 +5952,10 @@ function handleRestoreFile(file){
 
       if(!Array.isArray(backupOrders))throw Error();
 
-      const currentById=new Map(
-        orders.map(order=>[String(order.orderNumber),order])
-      );
+      const analysis=planRestore(orders,backupOrders);
 
-      const analysis={
-        newOrders:[],
-        equalOrders:[],
-        changedOrders:[]
-      };
-
-      backupOrders.forEach(backup=>{
-        const current=currentById.get(String(backup.orderNumber));
-
-        if(!current){
-          analysis.newOrders.push(backup);
-        }else if(sameOrder(current,backup)){
-          analysis.equalOrders.push(backup);
-        }else{
-          analysis.changedOrders.push({
-            current,
-            backup
-          });
-        }
-      });
-
+      analysis.backupOrders=backupOrders;
+      analysis.ordersSnapshot=JSON.stringify(orders);
       analysis.backupWaitingCustomers=backupWaitingCustomers;
       analysis.backupBillerPhones=parsed?.billerPhones||{};
       renderRestoreAnalysis(analysis);
