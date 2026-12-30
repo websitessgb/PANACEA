@@ -31,6 +31,28 @@ footer{max-width:1180px;margin:auto;padding:0 18px 25px;color:var(--muted);font-
 <header><div class="eyebrow">PANACEA · MARKETING</div><h1>Centro de publicaciones</h1><p>Prepara campañas con productos del catálogo vigente y organiza su distribución.</p><p style="margin-top:12px"><a href="index.html" style="color:#fff">← Volver a administración</a></p></header>
 <main>
 <div class="notice"><b>Importante:</b> esta primera versión prepara el contenido, organiza los destinos y registra el avance. No publica ni comparte automáticamente en Facebook/WhatsApp. Cada envío a grupos externos requiere tu confirmación en la aplicación para evitar acciones masivas no autorizadas o restricciones antispam.</div>
+<section class="card" id="whatsapp" style="margin-bottom:16px">
+<h2>📲 Publicar ofertas en WhatsApp</h2>
+<p class="muted">Marca las ofertas y aquí se preparan la imagen y el mensaje. Tú eliges la comunidad y pulsas enviar en WhatsApp.</p>
+<div class="grid">
+<div class="span6">
+<label for="waTitle" style="margin-top:0">Título</label><input id="waTitle" value="Ofertas disponibles" maxlength="60">
+<label for="waSearch">Ofertas y productos disponibles</label><input id="waSearch" type="search" placeholder="Buscar producto">
+<div class="row" style="margin:8px 0;justify-content:space-between"><span class="pill" id="waCount">Ninguna seleccionada</span><button class="secondary" id="waClear">Limpiar selección</button></div>
+<div id="waList" class="list" style="max-height:420px"></div>
+</div>
+<div class="span6">
+<label for="waText" style="margin-top:0">Mensaje (puedes cambiarlo)</label><textarea id="waText" style="min-height:220px" placeholder="Marca al menos una oferta."></textarea>
+<button class="secondary hidden" id="waRebuild" style="margin-top:6px">Rehacer mensaje</button>
+<img id="waImage" class="hidden" alt="Vista previa de la imagen con las ofertas" style="display:block;max-width:100%;max-height:420px;margin-top:12px;border:1px solid var(--line);border-radius:12px">
+</div>
+<div class="span6"><h3>Desde el móvil</h3><p class="muted">Se abre el menú de compartir con la imagen y el mensaje. Elige WhatsApp y después tu comunidad.</p><button id="waShare" disabled>Compartir imagen y mensaje</button></div>
+<div class="span6"><h3>Desde el ordenador</h3><p class="muted">Abre WhatsApp con el mensaje escrito y elige tu comunidad. Después vuelve aquí, copia la imagen y pégala en el chat con Ctrl+V.</p><div class="row"><button id="waOpen" disabled>1. Abrir WhatsApp</button><button id="waCopyImage" disabled>2. Copiar imagen</button><button class="secondary" id="waCopyText" disabled>Copiar mensaje</button><button class="secondary" id="waDownload" disabled>Descargar imagen</button></div></div>
+</div>
+<p id="waStatus" aria-live="polite" style="min-height:1.5em;font-weight:600;margin:12px 0 0"></p>
+<hr>
+<div class="row"><button class="secondary" id="waDone" disabled>✓ Ya lo publiqué</button><button class="secondary hidden" id="waUndo">Deshacer</button><span class="muted" id="waLast"></span></div>
+</section>
 <section class="card span12" style="margin-bottom:16px">
 <h2>Respaldo y traslado entre dispositivos</h2>
 <p class="muted">Tus campañas y grupos se guardan en este navegador. Exporta un respaldo para trasladarlos a otro dispositivo o recuperarlos si cambias de navegador.</p>
@@ -335,5 +357,6 @@ $('downloadTemplate').onclick=()=>{let csv='\ufeffname,url,category\n"Grupo de e
 function init(){if($('planStartDate'))$('planStartDate').value=localDateValue(new Date());if($('recStart'))$('recStart').value=localDateValue(new Date());renderProducts();renderGroups();renderStats();renderGoals();renderHistory();renderTasks();renderPlanner();renderRecurrences();renderContentAudit();$('catalogStatus').textContent=products.length?`Catálogo conectado: ${products.length} productos en ${new Set(products.map(p=>p.category)).size} categorías. Los agotados aparecen identificados y no se pueden seleccionar.`:'No se pudo cargar products.js. Comprueba que este archivo esté junto al catálogo de PANACEA.';let c=activeCampaign();if(c)$('preview').textContent=c.text;}
 init();
 </script>
+<script src="whatsapp.js"></script>
 </body>
 </html>
